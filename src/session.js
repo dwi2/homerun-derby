@@ -140,6 +140,7 @@ export function createSession({ physics, mode, rng }) {
     get time() { return now(); },
     get round() { return round; },
     get pitch() { return pitch; },
+    get releaseTime() { return arrivalTime - (release?.time ?? 0); },
     get arrivalTime() { return arrivalTime; },
     get swingInfo() { return swingInfo; },
     get ballPos() { return ballPos; },

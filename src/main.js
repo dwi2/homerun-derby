@@ -1,0 +1,126 @@
+import { createHud } from './hud.js';
+
+const hud = createHud(document);
+
+try {
+  await start();
+} catch (error) {
+  console.error(error);
+  hud.showError('3D graphics or physics failed to load. Check that WebGL is turned on in your browser, then reload.');
+}
+
+async function start() {
+  // Loaded here so that a failure reaches the message above.
+  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }] =
+    await Promise.all([
+      import('three'),
+      import('./config.js'),
+      import('./physics.js'),
+      import('./session.js'),
+      import('./clock.js'),
+      import('./input.js'),
+      import('./stadium.js'),
+      import('./players.js'),
+      import('./camera.js'),
+    ]);
+
+  const physics = await createPhysics();
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('view'), antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
+  const rig = createCameraRig(camera);
+  const stadium = createStadium(scene);
+  const players = createPlayers(scene);
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(CONFIG.ball.radius, 24, 16),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }),
+  );
+  ball.castShadow = true;
+  scene.add(ball);
+
+  let clock = createClock();
+  let session = null;
+  let lastFrame = performance.now();
+  const bests = { timing: { homers: 0, longestFt: 0 }, aim: { homers: 0, longestFt: 0 } };
+  const playing = () => session !== null && session.phase !== 'over';
+
+  function resize() {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+
+  function setPaused(on) {
+    if (!playing() || on === clock.paused) return;
+    if (on) clock.pause();
+    else clock.resume(performance.now());
+    hud.showPause(on);
+  }
+
+  function handle(event) {
+    if (event.type === 'windup') hud.clearPitch();
+    if (event.type === 'contact') hud.showHit(event.hit);
+    if (event.type === 'homer') stadium.celebrate();
+    if (event.type === 'result') {
+      hud.update(session.round);
+      hud.showResult(event.result, session.swingInfo?.dt ?? null);
+    }
+    if (event.type === 'roundOver') hud.showSummary(event.round, false, bests);
+  }
+
+  function drawBall(alpha) {
+    if (!session || session.phase === 'windup') {
+      ball.position.copy(players.pitcherHand);
+    } else {
+      ball.position.lerpVectors(session.prevBallPos, session.ballPos, alpha);
+    }
+    // A real ball vanishes at 100 m, so grow it with distance.
+    const distance = camera.position.distanceTo(ball.position);
+    ball.scale.setScalar(Math.max(1, distance / 8));
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+    if (playing()) {
+      for (let steps = clock.advance(now); steps > 0; steps--) {
+        for (const event of session.tick()) handle(event);
+      }
+    }
+    if (!clock.paused) {
+      const { alpha } = clock;
+      players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0);
+      drawBall(alpha);
+      if (session) rig.update(session, ball.position, dt);
+      stadium.update(dt);
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  hud.onStart((mode) => {
+    clock = createClock();
+    session = createSession({ physics, mode, rng: Math.random });
+    hud.startRound(session.round, bests[mode]);
+    // Handy for poking at the game from the browser console.
+    window.derby = { session, config: CONFIG };
+  });
+  hud.onResume(() => setPaused(false));
+  createInput(window, {
+    onSwing: (eventMs) => {
+      if (playing() && !clock.paused) session.swing(clock.simTimeAt(eventMs));
+    },
+    onPause: () => setPaused(!clock.paused),
+  });
+  window.addEventListener('blur', () => setPaused(true));
+  document.addEventListener('visibilitychange', () => document.hidden && setPaused(true));
+  window.addEventListener('resize', resize);
+
+  resize();
+  hud.showTitle(bests);
+  requestAnimationFrame(frame);
+}

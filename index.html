@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Run Derby</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" hidden>
+    <dl class="score">
+      <div><dt>Homers</dt><dd id="homers">0</dd></div>
+      <div><dt>Outs</dt><dd id="outs">0/10</dd></div>
+      <div><dt>Longest</dt><dd id="longest">–</dd></div>
+      <div><dt>Best</dt><dd id="best">0</dd></div>
+    </dl>
+    <p id="mode-label"></p>
+    <p id="result" role="status"></p>
+    <dl id="readout" hidden>
+      <div><dt>Exit velocity</dt><dd id="exit-velocity"></dd></div>
+      <div><dt>Launch angle</dt><dd id="launch-angle"></dd></div>
+      <div><dt>Distance</dt><dd id="distance"></dd></div>
+    </dl>
+  </div>
+
+  <section id="menu" class="panel" hidden>
+    <h1 id="menu-title">Home Run Derby</h1>
+    <p id="menu-text"></p>
+    <fieldset id="modes">
+      <legend>Batting</legend>
+      <label><input type="radio" name="mode" value="timing" checked>
+        <span><b>Timing</b> Click just before the ball reaches the plate. <i id="best-timing"></i></span></label>
+      <label><input type="radio" name="mode" value="aim" disabled>
+        <span><b>Aim + timing</b> Coming next. <i id="best-aim"></i></span></label>
+    </fieldset>
+    <button id="start" type="button">Play ball</button>
+    <p class="keys">Click or Space swings. Esc pauses.</p>
+  </section>
+
+  <section id="pause" class="panel" hidden>
+    <h2>Paused</h2>
+    <button id="resume" type="button">Resume</button>
+  </section>
+
+  <section id="error" class="panel" role="alert" hidden>
+    <h2>The game couldn't start</h2>
+    <p id="error-text"></p>
+  </section>
+
+  <noscript>This game needs JavaScript.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

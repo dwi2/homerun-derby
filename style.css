@@ -1,0 +1,46 @@
+:root {
+  --ink: #f4f1e6;
+  --board: #10281fee;
+  --line: #f4f1e633;
+  --accent: #ffc93c;
+  font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; overflow: hidden; background: #0a1220; user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+h1, h2, p, dl, dd { margin: 0; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.score { position: absolute; top: 20px; left: 20px; display: flex; background: var(--board); border-radius: 4px; }
+.score div { padding: 10px 18px; text-align: center; min-width: 84px; }
+.score div + div { border-left: 1px solid var(--line); }
+dt { font-size: 14px; opacity: .8; }
+dd { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#mode-label { position: absolute; top: 20px; right: 20px; background: var(--board); padding: 8px 14px; border-radius: 4px; }
+
+#result { position: absolute; top: 24%; width: 100%; text-align: center; font-size: 44px; font-weight: 700; text-shadow: 0 2px 12px #000c; }
+#result.homer { font-size: 104px; line-height: 1; color: var(--accent); }
+
+#readout { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; background: var(--board); border-radius: 4px; }
+#readout div { padding: 10px 24px; min-width: 150px; text-align: center; }
+#readout div + div { border-left: 1px solid var(--line); }
+
+.panel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 32px)); padding: 32px; background: var(--board); border-radius: 6px; }
+h1 { font-size: 52px; line-height: 1; }
+h2 { font-size: 34px; }
+.panel p { margin-top: 12px; line-height: 1.45; }
+fieldset { border: 0; padding: 0; margin: 24px 0 0; display: grid; gap: 8px; }
+legend { padding: 0 0 8px; }
+label { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+label:has(:checked) { border-color: var(--accent); }
+label:has(:disabled) { opacity: .5; cursor: default; }
+label b { display: block; font-size: 20px; }
+label i { display: block; font-style: normal; color: var(--accent); }
+input { accent-color: var(--accent); }
+button { margin-top: 24px; width: 100%; padding: 14px; border: 0; border-radius: 4px; background: var(--accent); color: #1c1a10; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+button:hover { background: #ffd970; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.keys { font-size: 15px; opacity: .8; }
