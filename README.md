@@ -1,0 +1,56 @@
+# Home Run Derby
+
+A 3D home run derby that runs in the browser: plain HTML, CSS and JavaScript, with Three.js for graphics and Rapier for physics.
+
+## Run it
+
+```
+npm install   # first time only
+npm start
+```
+
+Open http://localhost:8000. Run the tests with `npm test`.
+
+## Play
+
+You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is free.
+
+| Input | Action |
+|---|---|
+| Click or Space | Swing |
+| Mouse | Place the bat (Aim + timing) |
+| Esc | Pause |
+| M | Sound on or off |
+
+- **Timing:** click just before the ball reaches the plate. The game picks the bat height.
+- **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it.
+- **Early or late:** early swings pull the ball, late swings go the other way.
+- **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. Best scores are kept for each mode and difficulty.
+
+## Tinker
+
+Nearly every number is in `src/config.js`. Change one and reload.
+
+| Setting | Effect |
+|---|---|
+| `difficulty` | Timing window, pitch speed and luck for each level |
+| `contact.maxExitMph` | How hard a perfect swing hits |
+| `air.cd` | Air drag. Lower means longer homers |
+| `gravity` | 1.62 is the Moon |
+| `fence` | Distances and wall height |
+| `pitches`, `pitchSpin` | Pitch speeds, types and break |
+| `aimForgiveness` | Lower is easier in Aim mode |
+
+Some tests check that the default settings feel right, so they may fail while you experiment. In the browser console, `derby.session` and `derby.config` show the current round.
+
+## How it fits together
+
+`src/session.js` runs a round (windup, pitch, flight, result) in fixed steps of 1/240 s and knows nothing about drawing. `src/main.js` connects it to the graphics, input and sound.
+
+| Files | Job |
+|---|---|
+| `aero`, `contact`, `field`, `pitching`, `game` | The rules, as plain functions |
+| `physics` | Rapier: the ball, ground, wall and stands |
+| `clock`, `session` | Time and the flow of a round |
+| `stadium`, `crowd`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
+| `hud`, `input`, `audio`, `storage` | Menus, controls, sound and best scores |

@@ -29,6 +29,7 @@ export function createCameraRig(camera) {
         // Ride out behind the ball, staying high enough to see it land.
         wantPos.set(ballPos.x * 0.55, 3 + ballPos.y * 0.55, 4 + ballPos.z * 0.55);
         wantLook.set(ballPos.x, ballPos.y, ballPos.z);
+        if (session.phase === 'result' && session.round.last.kind === 'homer') wantLook.y += 12; // see the fireworks
         fov = 48;
         speed = 2.6;
       } else {

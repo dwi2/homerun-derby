@@ -19,7 +19,8 @@ h1, h2, p, dl, dd { margin: 0; }
 .score div + div { border-left: 1px solid var(--line); }
 dt { font-size: 14px; opacity: .8; }
 dd { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#mode-label { position: absolute; top: 20px; right: 20px; background: var(--board); padding: 8px 14px; border-radius: 4px; }
+#muted { top: 68px !important; }
+#mode-label, #muted { position: absolute; top: 20px; right: 20px; background: var(--board); padding: 8px 14px; border-radius: 4px; }
 
 #result { position: absolute; top: 24%; width: 100%; text-align: center; font-size: 44px; font-weight: 700; text-shadow: 0 2px 12px #000c; }
 #result.homer { font-size: 104px; line-height: 1; color: var(--accent); }

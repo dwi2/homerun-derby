@@ -13,7 +13,7 @@ try {
 
 async function start() {
   // Loaded here so that a failure reaches the message above.
-  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }] =
+  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }, { createEffects }, { createAudio }] =
     await Promise.all([
       import('three'),
       import('./config.js'),
@@ -25,6 +25,8 @@ async function start() {
       import('./players.js'),
       import('./camera.js'),
       import('./aim.js'),
+      import('./effects.js'),
+      import('./audio.js'),
     ]);
 
   const physics = await createPhysics();
@@ -37,6 +39,8 @@ async function start() {
   const rig = createCameraRig(camera);
   const stadium = createStadium(scene);
   const players = createPlayers(scene);
+  const effects = createEffects(scene);
+  const audio = createAudio();
   const aim = createAim(scene, camera);
   const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.75 };
   const ball = new THREE.Mesh(
@@ -65,15 +69,28 @@ async function start() {
       document.body.classList.remove('aiming'); // bring the pointer back for the menu
     }
     else clock.resume(performance.now());
+    audio.pause(on);
     hud.showPause(on);
   }
 
   function handle(event) {
-    if (event.type === 'windup') hud.clearPitch();
-    if (event.type === 'contact') hud.showHit(event.hit);
-    if (event.type === 'homer') stadium.celebrate();
+    if (event.type === 'windup') {
+      hud.clearPitch();
+      effects.trail(null);
+    }
+    if (event.type === 'contact') {
+      hud.showHit(event.hit);
+      audio.crack(event.hit.exitVelocityMph / CONFIG.contact.maxExitMph);
+    }
+    if (event.type === 'homer') {
+      stadium.celebrate();
+      effects.celebrate();
+      audio.cheer();
+    }
     if (event.type === 'result') {
       hud.update(session.round);
+      stadium.showScore(session.round);
+      if (event.result.kind === 'foul' || event.result.kind === 'inPlay') audio.groan();
       hud.showResult(event.result, session.swingInfo);
     }
     if (event.type === 'roundOver') hud.showSummary(event.round, storage.saveRound(event.round));
@@ -105,6 +122,8 @@ async function start() {
       drawBall(alpha);
       rig.update(session, ball.position, dt, bats);
       stadium.update(dt);
+      effects.update(dt);
+      if (session?.phase === 'flight') effects.trail(ball.position);
       const aiming = playing() && session.round.mode === 'aim' && ['windup', 'pitch'].includes(session.phase);
       aim.update(aiming, mouse.x, mouse.y);
       document.body.classList.toggle('aiming', aiming);
@@ -117,16 +136,23 @@ async function start() {
     clock = createClock();
     session = createSession({ physics, mode, difficulty, bats, rng: Math.random });
     hud.startRound(session.round);
+    stadium.showScore(session.round);
+    effects.trail(null);
+    audio.unlock();
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };
   });
   hud.onResume(() => setPaused(false));
   createInput(window, {
     onSwing: (eventMs, x, y) => {
-      if (playing() && !clock.paused) session.swing(clock.simTimeAt(eventMs), aim.cursorAt(x, y));
+      if (playing() && !clock.paused) {
+        const swung = session.swing(clock.simTimeAt(eventMs), aim.cursorAt(x, y));
+        if (swung) audio.whoosh();
+      }
     },
     onMove: (x, y) => Object.assign(mouse, { x, y }),
     onPause: () => setPaused(!clock.paused),
+    onMute: () => hud.showMuted(audio.toggleMute()),
   });
   window.addEventListener('blur', () => setPaused(true));
   document.addEventListener('visibilitychange', () => document.hidden && setPaused(true));

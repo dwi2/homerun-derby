@@ -98,6 +98,10 @@ export function createHud(root, getBest) {
       el('menu').hidden = false;
     },
 
+    showMuted(on) {
+      el('muted').hidden = !on;
+    },
+
     showPause(on) {
       el('pause').hidden = !on;
     },

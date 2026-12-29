@@ -8,12 +8,13 @@ const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 // ---- A jointed figure, posed by where its hips, chest, hands and feet are ----
 
-function createFigure(parent, { jersey, trousers, cap }) {
+function createFigure(parent, { jersey, trousers, cap, glove = null }) {
   const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
   const skin = material('#b98262');
   const shirt = material(jersey);
   const legs = material(trousers);
   const dark = material(cap);
+  const leather = glove && material(glove);
   const group = new THREE.Group();
   parent.add(group);
 
@@ -32,11 +33,13 @@ function createFigure(parent, { jersey, trousers, cap }) {
   };
 
   const parts = {
-    torso: limb(0.15, 0.2, shirt), hips: ball(0.155, legs), chest: ball(0.2, shirt), neck: limb(0.055, 0.055, skin),
+    torso: limb(0.15, 0.2, shirt), hips: ball(0.155, legs), chest: ball(0.2, shirt), belt: ball(0.16, material('#1b1b1f')), neck: limb(0.055, 0.055, skin),
     head: ball(0.115, skin), cap: ball(0.124, dark), brim: ball(0.1, dark),
   };
-  parts.hips.scale.set(1.05, 0.8, 1.05);
-  parts.chest.scale.set(1, 0.65, 1);
+  // Bodies are wider across (local z) than deep (local x).
+  parts.hips.scale.set(0.85, 0.8, 1.05);
+  parts.belt.scale.set(0.86, 0.22, 1.06);
+  parts.chest.scale.set(0.72, 0.7, 1.12);
   parts.cap.scale.y = 0.75;
   parts.brim.scale.set(1, 0.12, 1);
   for (const side of ['L', 'R']) {
@@ -44,7 +47,8 @@ function createFigure(parent, { jersey, trousers, cap }) {
     parts[`foreArm${side}`] = limb(0.047, 0.036, skin);
     parts[`shoulder${side}`] = ball(0.075, shirt);
     parts[`elbow${side}`] = ball(0.049, skin);
-    parts[`hand${side}`] = ball(0.05, skin);
+    parts[`hand${side}`] = ball(0.05, side === 'L' && leather ? leather : skin);
+    if (side === 'L' && leather) parts.handL.scale.set(2.2, 2.6, 1.6);
     parts[`thigh${side}`] = limb(0.095, 0.07, legs);
     parts[`shin${side}`] = limb(0.07, 0.048, legs);
     parts[`knee${side}`] = ball(0.071, legs);
@@ -59,6 +63,11 @@ function createFigure(parent, { jersey, trousers, cap }) {
     mesh.position.addVectors(a, b).multiplyScalar(0.5);
     mesh.scale.y = length;
     mesh.quaternion.setFromUnitVectors(UP, direction.divideScalar(length));
+  }
+
+  const yaw = new THREE.Quaternion();
+  function face(mesh, angle) {
+    mesh.quaternion.multiply(yaw.setFromAxisAngle(UP, angle));
   }
 
   // Middle joint of a two-bone limb, bent toward `hint`.
@@ -80,6 +89,13 @@ function createFigure(parent, { jersey, trousers, cap }) {
     parts.hips.position.copy(hips);
     parts.chest.position.copy(chest);
     stretch(parts.torso, hips, chest);
+    face(parts.torso, turn);
+    parts.torso.scale.x = 0.72;
+    parts.torso.scale.z = 1.02;
+    parts.chest.rotation.y = turn;
+    parts.hips.rotation.y = hipTurn;
+    parts.belt.position.copy(hips).lerp(chest, 0.2);
+    parts.belt.rotation.y = hipTurn;
     const headPos = chest.clone().add(v(0, 0.32, 0)).addScaledVector(forward, 0.03);
     stretch(parts.neck, chest, headPos);
     parts.head.position.copy(headPos);
@@ -126,6 +142,7 @@ function blendKeys(keys, t) {
 
 // ---- Pitcher ----
 
+const RELEASE_KEY = 1.6; // when the ball leaves the hand in the keyframes below
 const RELEASE = v(CONFIG.release.x, CONFIG.release.y, CONFIG.release.z);
 const SET = {
   hips: v(0, 1.17, -18.35), chest: v(0, 1.62, -18.35), turn: -90 * DEG,
@@ -140,7 +157,7 @@ const PITCH_KEYS = [
     hips: v(-0.02, 1.02, -17.75), chest: v(-0.03, 1.45, -17.85), turn: -165 * DEG,
     handL: v(0.0, 1.6, -17.25), handR: v(-0.2, 1.75, -18.4), footL: v(0.05, 0.12, -16.95), footR: v(-0.1, 0.25, -18.4),
   }],
-  [1.6, {
+  [RELEASE_KEY, {
     hips: v(0, 0.95, -17.25), chest: v(-0.08, 1.38, -17.05), turn: -80 * DEG,
     handL: v(0.2, 1.2, -16.95), handR: RELEASE, footL: v(0.05, 0.1, -16.95), footR: v(-0.12, 0.27, -18.3),
   }],
@@ -152,6 +169,7 @@ const PITCH_KEYS = [
     hips: v(0, 1.0, -17.0), chest: v(0, 1.45, -16.9), turn: -90 * DEG,
     handL: v(0.3, 1.2, -16.6), handR: v(-0.3, 1.1, -16.6), footL: v(0.22, 0.1, -16.95), footR: v(-0.25, 0.1, -16.95),
   }],
+  [3.4, SET],
 ];
 
 // ---- Batter ----
@@ -195,7 +213,7 @@ function createBat(parent) {
 }
 
 export function createPlayers(scene) {
-  const posePitcher = createFigure(scene, { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b' });
+  const posePitcher = createFigure(scene, { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', glove: '#7a4a26' });
   const batter = new THREE.Group();
   scene.add(batter);
   const poseBatter = createFigure(batter, { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73' });
@@ -207,9 +225,9 @@ export function createPlayers(scene) {
     let t = 0;
     if (session) {
       const releasedAt = session.releaseTime;
-      t = CONFIG.timing.windup + (time - releasedAt);
+      t = RELEASE_KEY + (time - releasedAt);
     }
-    const pose = blendKeys(PITCH_KEYS, clamp01(t / 2.4) * 2.4);
+    const pose = blendKeys(PITCH_KEYS, Math.max(0, t));
     pitcherHand.copy(pose.handR);
     posePitcher({ ...pose, lookAt: plate });
   }
@@ -218,8 +236,19 @@ export function createPlayers(scene) {
     const side = bats === 'left' ? -1 : 1;
     batter.scale.x = side;
     const swing = session?.swingInfo;
-    let pose = { ...LOAD };
-    if (swing) {
+    // Waggle the bat while waiting.
+    const stance = {
+      ...LOAD,
+      yaw: LOAD.yaw + Math.sin(time * 2.6) * 0.07,
+      lift: LOAD.lift + Math.sin(time * 5.2) * 0.04,
+      chest: LOAD.chest.clone().add(v(0, Math.sin(time * 2.1) * 0.006, 0)),
+    };
+    let pose = stance;
+    const resetAt = swing ? swing.contactAt + 1.1 : Infinity;
+    if (swing && time > resetAt) {
+      // Walk the bat back to the shoulder. Yaw 215 and -150 degrees are nearly the same way round.
+      pose = blendKeys([[resetAt, FINISH], [resetAt + 0.5, { ...stance, yaw: stance.yaw + 2 * Math.PI }]], time);
+    } else if (swing) {
       const contact = contactPose(swing, side);
       pose = blendKeys(
         [[swing.start, LOAD], [swing.contactAt, contact], [swing.contactAt + FOLLOW_THROUGH, FINISH]],
