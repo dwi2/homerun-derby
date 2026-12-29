@@ -20,7 +20,7 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 - Track homers, longest and total distance. Best score per mode in `localStorage`. Mode can change only between rounds.
 - Night game under lights; fence 330 ft at the lines, 400 ft at centre, 3 m high.
 - Sounds (bat crack, crowd) synthesized with Web Audio; `M` mutes.
-- Libraries copied into `vendor/`, so it works offline with no build step. The only npm package is `http-server`, for development.
+- Libraries come from npm at pinned versions (they were first copied into `vendor/`) and load straight from `node_modules/`, so there's still no compile step. A GitHub Actions workflow tests and publishes the site.
 - `git init` the folder, with commits per milestone.
 
 **Not included:** touch, multiplayer, online leaderboards, real teams/players, fielders, wind UI.
@@ -80,7 +80,7 @@ index.html            page, HUD markup, import map for three
 style.css             HUD, title and summary screens
 package.json          "type": "module"; scripts: start, test; http-server for development
 README.md             how to run, controls, where to tinker
-vendor/               three 0.188.0 (module + core), rapier3d-compat 0.21.0, licences
+scripts/build-site.js copies the game and library files into _site/ for publishing
 src/config.js         every tunable number in one place
 src/aero.js           drag/lift and pure flight stepper       (no three, no DOM)
 src/contact.js        timing + bat offset -> launch           (no three, no DOM)

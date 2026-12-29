@@ -1,4 +1,4 @@
-import RAPIER from '../vendor/rapier/rapier.mjs';
+import RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from './config.js';
 import { aeroAccel } from './aero.js';
 import { fenceSegments, polePosition } from './field.js';

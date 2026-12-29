@@ -5,10 +5,15 @@
   "type": "module",
   "scripts": {
     "start": "http-server . -a 127.0.0.1 -p 8000 -c-1",
-    "test": "node --test"
+    "test": "node --test",
+    "build:site": "node scripts/build-site.js"
   },
   "devDependencies": {
     "http-server": "^14.1.1"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three": "0.188.0"
+  }
 }

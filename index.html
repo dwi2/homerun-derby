@@ -7,7 +7,12 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
-    { "imports": { "three": "./vendor/three/three.module.js" } }
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "@dimforge/rapier3d-compat": "./node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs"
+      }
+    }
   </script>
 </head>
 <body>
