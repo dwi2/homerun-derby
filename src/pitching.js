@@ -4,9 +4,11 @@ import { stepFlight } from './aero.js';
 const between = (min, max, rng) => min + (max - min) * rng();
 
 export function choosePitch(mode, rng, level = CONFIG.difficulty.hard) {
-  const { speedMph, types, outside } = CONFIG.pitches[mode];
+  const { speedMph, breaking, outside } = CONFIG.pitches[mode];
   const { halfWidth, bottom, top } = CONFIG.zone;
-  const type = types[Math.floor(rng() * types.length)];
+  // One roll decides both whether the ball breaks and which way.
+  const roll = rng() / level.breaking;
+  const type = (roll < 1 && breaking[Math.floor(roll * breaking.length)]) || 'fastball';
   const rpm = CONFIG.pitchSpin[type];
   return {
     type,

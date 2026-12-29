@@ -52,3 +52,21 @@ test('easier levels throw slower pitches', () => {
   const { easy, normal, hard } = CONFIG.difficulty;
   assert.ok(speed(easy) < speed(normal) && speed(normal) < speed(hard));
 });
+
+test('easier levels throw mostly fastballs in Aim mode', () => {
+  const breakingShare = (level) => {
+    const rng = seeded(13);
+    let breaking = 0;
+    for (let i = 0; i < 3000; i++) if (choosePitch('aim', rng, level).type !== 'fastball') breaking++;
+    return breaking / 3000;
+  };
+  const { easy, normal, hard } = CONFIG.difficulty;
+  assert.ok(Math.abs(breakingShare(easy) - 0.1) < 0.03);
+  assert.ok(Math.abs(breakingShare(normal) - 0.3) < 0.03);
+  assert.ok(Math.abs(breakingShare(hard) - 2 / 3) < 0.03);
+});
+
+test('Timing mode never throws a breaking ball', () => {
+  const rng = seeded(14);
+  for (let i = 0; i < 300; i++) assert.equal(choosePitch('timing', rng).type, 'fastball');
+});

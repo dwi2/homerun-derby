@@ -129,7 +129,10 @@ async function start() {
       if (session?.phase === 'flight') effects.trail(ball.position);
       const batting = playing() && ['windup', 'pitch'].includes(session.phase);
       const aiming = batting && session.round.mode === 'aim';
-      aim.update({ showZone: batting, showCursor: aiming }, mouse.x, mouse.y, bats);
+      const review = playing() ? session.missReview : null;
+      // Once you swing, the bat stays where you swung it.
+      const bat = review?.bat ?? (aiming ? session.swingInfo?.cursor ?? aim.cursorAt(mouse.x, mouse.y) : null);
+      aim.update({ showZone: batting || Boolean(review), bat, ball: review?.ball }, bats);
       document.body.classList.toggle('aiming', aiming);
     }
     renderer.render(scene, camera);

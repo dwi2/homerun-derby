@@ -36,6 +36,12 @@ export function createAim(scene, camera) {
   add(cursor, new THREE.ShapeGeometry(outline), overlay('#ffc93c', 0.55));
   add(cursor, new THREE.CircleGeometry(0.016, 20), overlay('#ffffff', 0.95)).renderOrder = 11;
 
+  // Where the ball crossed, shown after a miss.
+  const crossed = new THREE.Group();
+  group.add(crossed);
+  add(crossed, new THREE.CircleGeometry(CONFIG.ball.radius, 28), overlay('#ffffff', 1)).renderOrder = 12;
+  add(crossed, new THREE.RingGeometry(CONFIG.ball.radius, CONFIG.ball.radius + 0.014, 28), overlay('#e8402f', 1)).renderOrder = 12;
+
   const raycaster = new THREE.Raycaster();
   const platePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const point = new THREE.Vector3();
@@ -52,15 +58,17 @@ export function createAim(scene, camera) {
 
   return {
     cursorAt,
-    update({ showZone, showCursor }, clientX, clientY, bats) {
+    // bat and ball: points over the plate to draw at, or null to hide.
+    update({ showZone, bat, ball }, bats) {
       group.visible = showZone;
-      cursor.visible = showCursor;
-      if (!showCursor) return;
-      const at = cursorAt(clientX, clientY);
+      cursor.visible = Boolean(bat);
+      crossed.visible = Boolean(ball);
+      if (ball) crossed.position.set(ball.x, ball.y, 0);
+      if (!bat) return;
       const side = bats === 'left' ? -1 : 1;
-      cursor.position.set(at.x, at.y, 0);
+      cursor.position.set(bat.x, bat.y, 0);
       cursor.scale.x = side;
-      cursor.rotation.z = -side * batLean(at, bats);
+      cursor.rotation.z = -side * batLean(bat, bats);
     },
   };
 }

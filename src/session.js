@@ -97,6 +97,13 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
     }
   }
 
+  // After an Aim mode miss: where the sweet spot was, and where the ball crossed.
+  function missReview() {
+    if (!swingInfo?.cursor || swingInfo.hit) return null;
+    if (now() < Math.max(arrivalTime, swingInfo.contactAt)) return null;
+    return { bat: swingInfo.cursor, ball: { x: pitch.target.x, y: pitch.target.y } };
+  }
+
   return {
     bats,
 
@@ -119,7 +126,8 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
         tickFlight();
       } else if (phase === 'result') {
         moveBall();
-        if (now() - phaseStart >= timing.result[round.last.kind]) {
+        const pause = missReview() ? timing.missReview : timing.result[round.last.kind];
+        if (now() - phaseStart >= pause) {
           if (round.over) {
             enter('over');
             emit('roundOver', { round });
@@ -145,6 +153,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
         hit,
         mistimed: Math.abs(dt) <= level.window ? null : dt < 0 ? 'early' : 'late',
         missed: hit ? null : whereMissed(offsets),
+        cursor: mode === 'aim' ? { ...cursor } : null,
         // Where the sweet spot goes, for drawing the swing.
         batAt: {
           x: pitch.target.x - offsets.dx * along.x - offsets.dy * up.x,
@@ -163,6 +172,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
     get releaseTime() { return arrivalTime - (release?.time ?? 0); },
     get arrivalTime() { return arrivalTime; },
     get swingInfo() { return swingInfo; },
+    get missReview() { return missReview(); },
     get ballPos() { return ballPos; },
     get prevBallPos() { return prevBallPos; },
   };

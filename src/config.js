@@ -18,6 +18,7 @@ export const CONFIG = {
     afterPlate: 0.4,
     maxFlight: 12,
     result: { homer: 4, inPlay: 2.5, foul: 2.5, miss: 1.6, take: 1 },
+    missReview: 2.6, // Aim mode: longer, to compare the bat with the ball
   },
 
   ball: { mass: 0.145, radius: 0.0366 },
@@ -33,10 +34,11 @@ export const CONFIG = {
   // window: seconds early or late before you miss. Also stretches the sweet spot in time.
   // pitchSpeed: multiplies every pitch's speed.
   // scatter: how much luck there is in Timing mode's bat height. 0 is none.
+  // breaking: share of curves and sliders in Aim mode. The rest are fastballs.
   difficulty: {
-    easy: { window: 0.14, pitchSpeed: 0.85, scatter: 0.6 },
-    normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85 },
-    hard: { window: 0.09, pitchSpeed: 1, scatter: 1 },
+    easy: { window: 0.14, pitchSpeed: 0.85, scatter: 0.6, breaking: 0.1 },
+    normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85, breaking: 0.3 },
+    hard: { window: 0.09, pitchSpeed: 1, scatter: 1, breaking: 2 / 3 },
   },
 
   bat: {
@@ -66,8 +68,8 @@ export const CONFIG = {
 
   release: { x: -0.5, y: 1.8, z: -16.8 },
   pitches: {
-    timing: { speedMph: [60, 70], types: ['fastball'], outside: 0 },
-    aim: { speedMph: [68, 82], types: ['fastball', 'curve', 'slider'], outside: 0.1 },
+    timing: { speedMph: [60, 70], breaking: [], outside: 0 },
+    aim: { speedMph: [68, 82], breaking: ['curve', 'slider'], outside: 0.1 },
   },
   // Spin in rpm around each axis, for a ball travelling toward the plate.
   pitchSpin: {
