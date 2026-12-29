@@ -55,3 +55,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `clock`, `session` | Time and the flow of a round |
 | `stadium`, `crowd`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
 | `hud`, `units`, `input`, `audio`, `batsound`, `storage` | Menus, controls, sound and best scores |
+
+## Licence
+
+MIT, see `LICENSE`. The libraries in `vendor/` keep their own licences: Three.js is MIT and Rapier is Apache 2.0.
