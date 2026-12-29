@@ -1,0 +1,115 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createPhysics } from '../src/physics.js';
+import { createSession } from '../src/session.js';
+import { seeded } from './helpers.js';
+
+const physics = await createPhysics();
+const LEAD = 0.15;
+
+const newSession = (seed = 1, mode = 'timing') =>
+  createSession({ physics, mode, rng: seeded(seed) });
+
+function runUntil(session, done, maxSeconds = 30) {
+  const events = [];
+  for (let i = 0; i < maxSeconds * 240 && !done(session); i++) events.push(...session.tick());
+  assert.ok(done(session), 'never got there');
+  return events;
+}
+
+const inPhase = (phase) => (s) => s.phase === phase;
+
+// Plays one pitch, swinging dt seconds late. Returns every event up to the result.
+function playPitch(session, dt, cursor) {
+  runUntil(session, inPhase('pitch'));
+  const clickAt = session.arrivalTime - LEAD + dt;
+  const events = runUntil(session, (s) => s.time >= clickAt);
+  assert.equal(session.swing(clickAt, cursor), true);
+  return [...events, ...runUntil(session, (s) => s.phase === 'result' || s.phase === 'over')];
+}
+
+const find = (events, type) => events.find((e) => e.type === type);
+
+test('a perfectly timed swing goes up the middle', () => {
+  const contact = find(playPitch(newSession(), 0), 'contact');
+  assert.ok(Math.abs(contact.hit.sprayDeg) < 1);
+});
+
+test('swinging early pulls the ball left', () => {
+  assert.ok(find(playPitch(newSession(), -0.04), 'contact').hit.sprayDeg < -10);
+});
+
+test('the bat is shown where it met the ball', () => {
+  const session = newSession();
+  playPitch(session, 0);
+  const { batAt } = session.swingInfo;
+  assert.ok(Math.abs(batAt.x - session.pitch.target.x) < 0.25);
+  assert.ok(batAt.y < session.pitch.target.y);
+});
+
+test('letting a pitch go is free', () => {
+  const session = newSession();
+  const events = runUntil(session, inPhase('result'));
+  assert.equal(find(events, 'result').result.kind, 'take');
+  assert.equal(session.round.outs, 0);
+});
+
+test('swings outside the pitch are ignored', () => {
+  const session = newSession();
+  session.tick();
+  assert.equal(session.phase, 'windup');
+  assert.equal(session.swing(session.time), false);
+  runUntil(session, inPhase('pitch'));
+  const clickAt = session.arrivalTime - LEAD;
+  runUntil(session, (s) => s.time >= clickAt);
+  session.swing(clickAt);
+  runUntil(session, inPhase('flight'));
+  assert.equal(session.swing(session.time), false);
+});
+
+test('a double click is one swing and one out', () => {
+  const session = newSession();
+  runUntil(session, inPhase('pitch'));
+  assert.equal(session.swing(session.time), true);
+  assert.equal(session.swing(session.time + 0.05), false);
+  const events = runUntil(session, inPhase('result'));
+  assert.equal(find(events, 'result').result.kind, 'miss');
+  assert.equal(session.round.outs, 1);
+});
+
+test('Aim mode uses the cursor', () => {
+  const solid = newSession(5, 'aim');
+  runUntil(solid, inPhase('pitch'));
+  const { x, y } = solid.pitch.target;
+  assert.ok(find(playPitch(solid, 0, { x, y: y - 0.06 }), 'contact'));
+
+  const wild = newSession(5, 'aim');
+  const events = playPitch(wild, 0, { x, y: y - 0.5 });
+  assert.equal(find(events, 'contact'), undefined);
+  assert.equal(find(events, 'result').result.kind, 'miss');
+});
+
+test('every hit resolves within 12 seconds', () => {
+  const rng = seeded(21);
+  for (let i = 0; i < 50; i++) {
+    const session = newSession(100 + i);
+    const events = playPitch(session, (rng() - 0.5) * 0.18);
+    const { result } = find(events, 'result');
+    if (!find(events, 'contact')) continue;
+    assert.ok(['homer', 'inPlay', 'foul'].includes(result.kind));
+    assert.ok(Number.isFinite(result.distanceFt));
+    assert.ok(session.time - session.arrivalTime <= 12.1);
+  }
+});
+
+test('ten late swings end the round, and then nothing moves', () => {
+  const session = newSession();
+  const events = [];
+  for (let i = 0; i < 10; i++) events.push(...playPitch(session, 0.12));
+  events.push(...runUntil(session, inPhase('over')));
+  assert.equal(session.round.outs, 10);
+  assert.equal(events.filter((e) => e.type === 'roundOver').length, 1);
+  const { time } = session;
+  assert.deepEqual(session.tick(), []);
+  assert.equal(session.time, time);
+});

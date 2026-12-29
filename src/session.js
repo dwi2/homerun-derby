@@ -1,0 +1,148 @@
+import { CONFIG, FT } from './config.js';
+import { simulateFlight } from './aero.js';
+import { aimOffsets, launchState, resolveContact, timingOffsets } from './contact.js';
+import { fenceEvent, isFair } from './field.js';
+import { applyResult, createRound } from './game.js';
+import { choosePitch, solveRelease } from './pitching.js';
+
+// Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
+// Knows nothing about drawing. Call tick() once per physics step.
+export function createSession({ physics, mode, rng }) {
+  const { timing } = CONFIG;
+  let ticks = 0;
+  let phase = null;
+  let phaseStart = 0;
+  let round = createRound(mode);
+  let pitch = null;
+  let release = null;
+  let arrivalTime = 0;
+  let swingInfo = null;
+  let launched = null;
+  let ballPos = { ...CONFIG.release };
+  let prevBallPos = ballPos;
+  let events = [];
+
+  const now = () => ticks * CONFIG.step;
+  const emit = (type, data) => events.push({ type, ...data });
+
+  function enter(next) {
+    phase = next;
+    phaseStart = now();
+  }
+
+  function startWindup() {
+    pitch = choosePitch(mode, rng);
+    release = solveRelease(pitch);
+    arrivalTime = now() + timing.windup + release.time;
+    swingInfo = null;
+    launched = null;
+    physics.hold(release.pos);
+    ballPos = prevBallPos = { ...release.pos };
+    enter('windup');
+    emit('windup');
+  }
+
+  function moveBall() {
+    physics.step();
+    prevBallPos = ballPos;
+    ballPos = physics.ball().pos;
+  }
+
+  function finish(result) {
+    round = applyResult(round, result);
+    enter('result');
+    if (result.kind === 'homer') emit('homer', { result });
+    emit('result', { result });
+  }
+
+  function tickPitch() {
+    moveBall();
+    if (swingInfo?.hit) {
+      if (now() < arrivalTime) return;
+      launched = launchState(swingInfo.hit, ballPos);
+      physics.launch(launched);
+      enter('flight');
+      emit('contact', { hit: swingInfo.hit });
+      return;
+    }
+    const swingDone = swingInfo ? swingInfo.contactAt + timing.swing : 0;
+    if (now() >= Math.max(arrivalTime + timing.afterPlate, swingDone)) {
+      finish({ kind: swingInfo ? 'miss' : 'take' });
+    }
+  }
+
+  function tickFlight() {
+    moveBall();
+    const { hit } = swingInfo;
+    const crossed = fenceEvent(prevBallPos, ballPos);
+    if (crossed === 'homer' || crossed === 'pole') {
+      finish({ kind: 'homer', distanceFt: simulateFlight(launched).distanceFt, hit });
+    } else if (crossed || physics.touched() || now() - phaseStart >= timing.maxFlight) {
+      finish({
+        kind: isFair(ballPos) ? 'inPlay' : 'foul',
+        distanceFt: Math.hypot(ballPos.x, ballPos.z) / FT,
+        hit,
+      });
+    }
+  }
+
+  return {
+    tick() {
+      if (phase === 'over') return [];
+      events = [];
+      if (phase === null) startWindup();
+      ticks++;
+
+      if (phase === 'windup') {
+        if (now() - phaseStart >= timing.windup) {
+          physics.launch(release);
+          enter('pitch');
+          arrivalTime = now() + release.time;
+          emit('release', { pitch });
+        }
+      } else if (phase === 'pitch') {
+        tickPitch();
+      } else if (phase === 'flight') {
+        tickFlight();
+      } else if (phase === 'result') {
+        moveBall();
+        if (now() - phaseStart >= timing.result[round.last.kind]) {
+          if (round.over) {
+            enter('over');
+            emit('roundOver', { round });
+          } else {
+            startWindup();
+          }
+        }
+      }
+      return events;
+    },
+
+    // simTime is when the player clicked. Returns whether the swing counted.
+    swing(simTime, cursor) {
+      if (phase !== 'pitch' || swingInfo) return false;
+      const dt = simTime + timing.swing - arrivalTime;
+      const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target) : timingOffsets(dt, rng);
+      const hit = resolveContact({ dt, ...offsets });
+      swingInfo = {
+        start: simTime,
+        contactAt: hit ? arrivalTime : simTime + timing.swing,
+        hit,
+        dt,
+        // Where the sweet spot goes, for drawing the swing.
+        batAt: { x: pitch.target.x - offsets.dx, y: pitch.target.y - offsets.dy },
+      };
+      return true;
+    },
+
+    get phase() { return phase; },
+    get phaseTime() { return now() - phaseStart; },
+    get time() { return now(); },
+    get round() { return round; },
+    get pitch() { return pitch; },
+    get arrivalTime() { return arrivalTime; },
+    get swingInfo() { return swingInfo; },
+    get ballPos() { return ballPos; },
+    get prevBallPos() { return prevBallPos; },
+  };
+}

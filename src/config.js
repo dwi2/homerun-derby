@@ -10,6 +10,16 @@ export const CONFIG = {
   outsPerRound: 10,
   step: 1 / 240,
   gravity: 9.81,
+  // Seconds.
+  timing: {
+    maxFrame: 0.1,
+    windup: 1.6,
+    swing: 0.15, // click to contact
+    afterPlate: 0.4,
+    maxFlight: 12,
+    result: { homer: 4, inPlay: 2.5, foul: 2.5, miss: 1.6, take: 1 },
+  },
+
   ball: { mass: 0.145, radius: 0.0366 },
   // Lower cd = longer homers.
   air: { density: 1.2, cd: 0.39 },
