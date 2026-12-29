@@ -127,8 +127,9 @@ async function start() {
       stadium.update(dt);
       effects.update(dt);
       if (session?.phase === 'flight') effects.trail(ball.position);
-      const aiming = playing() && session.round.mode === 'aim' && ['windup', 'pitch'].includes(session.phase);
-      aim.update(aiming, mouse.x, mouse.y);
+      const batting = playing() && ['windup', 'pitch'].includes(session.phase);
+      const aiming = batting && session.round.mode === 'aim';
+      aim.update({ showZone: batting, showCursor: aiming }, mouse.x, mouse.y);
       document.body.classList.toggle('aiming', aiming);
     }
     renderer.render(scene, camera);

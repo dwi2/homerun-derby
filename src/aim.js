@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 
-// The strike zone outline and the bat-shaped cursor used in Aim mode.
+// The strike zone outline, and the bat-shaped cursor used in Aim mode.
 export function createAim(scene, camera) {
   const { halfWidth, bottom, top } = CONFIG.zone;
   const group = new THREE.Group();
@@ -48,9 +48,10 @@ export function createAim(scene, camera) {
 
   return {
     cursorAt,
-    update(visible, clientX, clientY) {
-      group.visible = visible;
-      if (visible) cursor.position.set(...Object.values(cursorAt(clientX, clientY)), 0);
+    update({ showZone, showCursor }, clientX, clientY) {
+      group.visible = showZone;
+      cursor.visible = showCursor;
+      if (showCursor) cursor.position.set(...Object.values(cursorAt(clientX, clientY)), 0);
     },
   };
 }
