@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { foulOffset } from './ballpark.js';
 
 const PLATE = { pos: new Vector3(0.25, 1.95, 4.5), look: new Vector3(0, 0.75, -12), fov: 42 };
 
@@ -28,6 +29,12 @@ export function createCameraRig(camera) {
       if (chasing) {
         // Ride out behind the ball, staying high enough to see it land.
         wantPos.set(ballPos.x * 0.55, 3 + ballPos.y * 0.55, 4 + ballPos.z * 0.55);
+        // Stay out of the seats when following a foul ball.
+        const over = foulOffset(wantPos) - 11;
+        if (over > 0) {
+          wantPos.x -= Math.sign(wantPos.x) * over * Math.SQRT1_2;
+          wantPos.z -= over * Math.SQRT1_2;
+        }
         wantLook.set(ballPos.x, ballPos.y, ballPos.z);
         if (session.phase === 'result' && session.round.last.kind === 'homer') wantLook.y += 12; // see the fireworks
         fov = 48;

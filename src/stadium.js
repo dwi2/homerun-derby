@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { CONFIG, DEG, FT } from './config.js';
-import { fenceDistance, fenceSegments, polePosition, sprayDeg } from './field.js';
+import { standsAt, standsPoint, wallOutline, wallSegments } from './ballpark.js';
 import { createCrowd } from './crowd.js';
+import { createDugouts } from './dugout.js';
+import { fenceDistance, polePosition, sprayDeg } from './field.js';
 import { glowTexture, paint, speckle } from './textures.js';
 
 const BASE_PATH = 27.43; // 90 ft
@@ -16,12 +18,19 @@ export function createStadium(scene, units) {
   addStands(scene);
   addTowers(scene);
   const crowd = createCrowd(scene);
+  const teams = createDugouts(scene);
   const showScore = addScoreboard(scene, units);
 
   return {
     showScore,
-    celebrate: () => crowd.cheer(),
-    update: (dt) => crowd.update(dt),
+    celebrate() {
+      crowd.cheer();
+      teams.celebrate();
+    },
+    update(dt) {
+      crowd.update(dt);
+      teams.update(dt);
+    },
   };
 }
 
@@ -93,11 +102,23 @@ function addGround(scene) {
     ctx.strokeStyle = '#94643e';
     ctx.lineWidth = 9;
     ctx.beginPath();
-    for (let deg = -132; deg <= 132; deg += 2) {
-      const d = fenceDistance(deg);
-      ctx.lineTo(d * Math.sin(deg * DEG), -d * Math.cos(deg * DEG));
-    }
+    for (const corner of wallOutline()) ctx.lineTo(corner.x, corner.z);
+    ctx.closePath();
     ctx.stroke();
+
+    // On-deck circles, and the coaches' boxes beside first and third.
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#94643e';
+      ctx.beginPath();
+      ctx.arc(side * 11, 4.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.rotate(side * 45 * DEG);
+      ctx.strokeStyle = '#f4f4ee';
+      ctx.lineWidth = 0.12;
+      ctx.strokeRect(side > 0 ? 4.6 : -7.6, -BASE_PATH - 3, 3, 6);
+      ctx.restore();
+    }
 
     // Infield dirt, then the grass square inside the bases.
     const infield = new Path2D();
@@ -186,10 +207,11 @@ function addGround(scene) {
 }
 
 function addFence(scene, units) {
-  const { height, poleHeight } = CONFIG.fence;
+  const { poleHeight } = CONFIG.fence;
   const padding = matte('#17503a');
   const trim = new THREE.MeshBasicMaterial({ color: '#e8b93a' });
-  for (const seg of fenceSegments()) {
+  for (const seg of wallSegments()) {
+    const { height } = seg;
     const wall = new THREE.Mesh(new THREE.BoxGeometry(seg.length + 0.05, height, 0.6), padding);
     wall.position.set(seg.x + seg.out.x * 0.3, height / 2, seg.z + seg.out.z * 0.3);
     wall.rotation.y = seg.yaw;
@@ -200,7 +222,7 @@ function addFence(scene, units) {
   }
 
   // Distance signs, flat against the nearest wall panel.
-  const panels = fenceSegments().map((seg) => ({ ...seg, deg: sprayDeg(seg) }));
+  const panels = wallSegments().filter((seg) => !seg.foul).map((seg) => ({ ...seg, deg: sprayDeg(seg) }));
   for (const deg of [-42, -22, 0, 22, 42]) {
     const distance = fenceDistance(deg);
     const panel = panels.reduce((a, b) => (Math.abs(b.deg - deg) < Math.abs(a.deg - deg) ? b : a));
@@ -231,37 +253,52 @@ function addFence(scene, units) {
 }
 
 function addStands(scene) {
-  const { gap, startHeight, depth, rise } = CONFIG.stands;
-  const slope = Math.hypot(depth, rise);
-  const concrete = matte('#3d4658');
-  const dark = matte('#232b3b');
-  const ribbon = new THREE.MeshBasicMaterial({ color: '#3f74d6' });
-  for (const seg of fenceSegments()) {
-    const place = (geometry, material, out, y, tilt = 0) => {
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.position.set(seg.x + seg.out.x * out, y, seg.z + seg.out.z * out);
-      mesh.rotation.set(tilt, seg.yaw, 0, 'YXZ');
-      scene.add(mesh);
-    };
-    // Outer pieces are longer because the ring is wider there.
-    const wide = seg.length * 1.35;
-    place(new THREE.BoxGeometry(wide, 0.5, slope), concrete, gap + depth / 2, startHeight + rise / 2 - 0.2, Math.atan2(rise, depth));
-    place(new THREE.BoxGeometry(wide, startHeight + 1, 0.4), dark, gap, (startHeight + 1) / 2);
-    place(new THREE.BoxGeometry(wide, 0.7, 0.1), ribbon, gap - 0.25, startHeight + 0.55);
-    place(new THREE.BoxGeometry(wide, 8, 0.6), dark, gap + depth, startHeight + rise + 3);
-    place(new THREE.BoxGeometry(wide, 0.4, 9), dark, gap + depth - 3, startHeight + rise + 7, 0.08);
+  const { rows, rise } = CONFIG.stands;
+  const outline = wallOutline();
+
+  // Joins two lines that run right round the park into one surface.
+  // Each line is a function from a wall corner to a point.
+  function strip(lower, upper, color, basic = false) {
+    const points = [];
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length];
+      const [p, q, r, s] = [lower(a), lower(b), upper(b), upper(a)];
+      for (const v of [p, q, r, p, r, s]) points.push(v.x, v.y, v.z);
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    geometry.computeVertexNormals();
+    const Material = basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+    scene.add(new THREE.Mesh(geometry, new Material({ color, side: THREE.DoubleSide })));
   }
+
+  const step = rise / rows;
+  for (let row = 0; row < rows; row++) {
+    const front = row / rows;
+    const back = (row + 1) / rows;
+    strip((c) => standsPoint(c, front, 0, -step), (c) => standsPoint(c, front), '#3b5286');
+    strip((c) => standsPoint(c, front), (c) => standsPoint(c, back, 0, -step), '#5d6880');
+  }
+
+  // Front of the stands, with a lit ribbon along the top.
+  const ground = (c) => ({ ...standsPoint(c, 0), y: 0 });
+  strip(ground, (c) => standsPoint(c, 0, 0, 0.55), '#232b3b');
+  strip((c) => standsPoint(c, 0, -0.06, 0.1), (c) => standsPoint(c, 0, -0.06, standsAt(c).startHeight > 2 ? 0.8 : 0.4), '#3f74d6', true);
+  // Back wall and roof.
+  strip((c) => standsPoint(c, 1, 0, -1), (c) => standsPoint(c, 1, 0, 7), '#44506b');
+  strip((c) => standsPoint(c, 1, 0, 7), (c) => standsPoint(c, 1, -7.5, 7.6), '#2d3850');
 }
 
 function addTowers(scene) {
-  const { gap, depth } = CONFIG.stands;
   const steel = matte('#5a6478');
   const lamp = new THREE.MeshBasicMaterial({ color: '#fffbe9', toneMapped: false });
   const glow = new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
-  for (const deg of [-100, -58, -24, 24, 58, 100]) {
-    const d = fenceDistance(deg) + gap + depth + 3;
+  for (const deg of [-82, -50, -24, 24, 50, 82]) {
+    // Just behind the back row, at the wall corner nearest this angle.
+    const corner = wallOutline().reduce((a, b) => (Math.abs(sprayDeg(b) - deg) < Math.abs(sprayDeg(a) - deg) ? b : a));
+    const spot = standsPoint(corner, 1, 3);
     const tower = new THREE.Group();
-    tower.position.set(d * Math.sin(deg * DEG), 0, -d * Math.cos(deg * DEG));
+    tower.position.set(spot.x, 0, spot.z);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 46), steel);
     mast.position.y = 23;
     const rack = new THREE.Mesh(new THREE.BoxGeometry(13, 7, 0.6), steel);
@@ -311,7 +348,8 @@ function addScoreboard(scene, units) {
   }
   showScore();
 
-  const { gap, depth, startHeight, rise } = CONFIG.stands;
+  const { depth, rise } = CONFIG.stands;
+  const { gap, startHeight } = CONFIG.stands.fair;
   const z = -(fenceDistance(0) + gap + depth + 1);
   const y = startHeight + rise + 15;
   const frame = new THREE.Mesh(new THREE.BoxGeometry(42, 17, 1.5), matte('#1a2232'));

@@ -1,7 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from './config.js';
 import { aeroAccel } from './aero.js';
-import { fenceSegments, polePosition } from './field.js';
+import { dugouts, standsPoint, wallSegments } from './ballpark.js';
+import { polePosition } from './field.js';
 
 const WALL_THICKNESS = 0.6;
 const ZERO = { x: 0, y: 0, z: 0 };
@@ -73,31 +74,38 @@ export async function createPhysics() {
 }
 
 function buildBallpark(world) {
-  const { height, poleHeight } = CONFIG.fence;
+  const { poleHeight } = CONFIG.fence;
   const add = (desc) => world.createCollider(desc);
 
   add(RAPIER.ColliderDesc.cuboid(300, 1, 300).setTranslation(0, -1, 0));
 
-  for (const seg of fenceSegments()) {
-    const turn = yawPitch(seg.yaw, 0);
+  const segments = wallSegments();
+  for (const seg of segments) {
     const offset = WALL_THICKNESS / 2;
     add(
-      RAPIER.ColliderDesc.cuboid(seg.length / 2 + 0.05, height / 2, WALL_THICKNESS / 2)
-        .setTranslation(seg.x + seg.out.x * offset, height / 2, seg.z + seg.out.z * offset)
-        .setRotation(turn),
+      RAPIER.ColliderDesc.cuboid(seg.length / 2 + 0.05, seg.height / 2, WALL_THICKNESS / 2)
+        .setTranslation(seg.x + seg.out.x * offset, seg.height / 2, seg.z + seg.out.z * offset)
+        .setRotation(turn(seg.yaw)),
     );
+  }
 
-    const { gap, startHeight, depth, rise } = CONFIG.stands;
-    const middle = gap + depth / 2;
+  // The stands: one sloping surface, from the front row to the back wall.
+  const points = [];
+  const triangles = [];
+  for (const seg of segments) {
+    const first = points.length / 3;
+    const corners = [standsPoint(seg.a, 0), standsPoint(seg.b, 0), standsPoint(seg.b, 1), standsPoint(seg.a, 1)];
+    for (const p of corners) points.push(p.x, p.y, p.z);
+    triangles.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  add(RAPIER.ColliderDesc.trimesh(new Float32Array(points), new Uint32Array(triangles)).setRestitution(0.1));
+
+  // Dugouts count as solid, as if there were a net across the front.
+  for (const d of dugouts()) {
     add(
-      RAPIER.ColliderDesc.cuboid(seg.length / 2 + 4, 0.25, Math.hypot(depth, rise) / 2)
-        .setTranslation(
-          seg.x + seg.out.x * middle,
-          startHeight + rise / 2,
-          seg.z + seg.out.z * middle,
-        )
-        .setRotation(yawPitch(seg.yaw, Math.atan2(rise, depth)))
-        .setRestitution(0.1),
+      RAPIER.ColliderDesc.cuboid(d.length / 2, d.height / 2, d.depth / 2)
+        .setTranslation(d.x, d.height / 2, d.z)
+        .setRotation(turn(d.yaw)),
     );
   }
 
@@ -107,11 +115,7 @@ function buildBallpark(world) {
   }
 }
 
-// Quaternion for a turn about y, then a tilt about the turned x axis.
-function yawPitch(yaw, pitch) {
-  const cy = Math.cos(yaw / 2);
-  const sy = Math.sin(yaw / 2);
-  const cp = Math.cos(pitch / 2);
-  const sp = Math.sin(pitch / 2);
-  return { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
+// Quaternion for a turn about the vertical axis.
+function turn(yaw) {
+  return { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
 }

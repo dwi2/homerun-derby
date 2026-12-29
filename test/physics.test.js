@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEG, MPH } from '../src/config.js';
+import { foulOffset } from '../src/ballpark.js';
+import { CONFIG, DEG, MPH } from '../src/config.js';
 import { simulateFlight } from '../src/aero.js';
 import { launchState } from '../src/contact.js';
 import { fenceDistance, sprayDeg } from '../src/field.js';
@@ -72,4 +73,30 @@ test('a held ball does not move', () => {
   physics.hold({ x: 0, y: 2, z: -16 });
   for (let i = 0; i < 60; i++) physics.step();
   assert.ok(Math.abs(physics.ball().pos.y - 2) < 1e-6);
+});
+
+test('a low foul liner stops at the foul-side wall', () => {
+  const speed = 100 * MPH;
+  // Straight at the wall beyond first base, clear of the dugout.
+  const along = 45;
+  const s = Math.SQRT1_2;
+  physics.launch({
+    pos: { x: along * s, y: 0.7, z: -along * s },
+    vel: { x: speed * s, y: 0, z: speed * s },
+    spin: none,
+  });
+  for (let i = 0; i < 480; i++) {
+    physics.step();
+    assert.ok(foulOffset(physics.ball().pos) < CONFIG.foulGround.width + 0.5);
+  }
+  assert.equal(physics.touched(), true);
+});
+
+test('a foul pop-up lands in the seats, not through them', () => {
+  physics.launch({ pos: { x: 45, y: 40, z: -5 }, vel: none, spin: none });
+  for (let i = 0; i < 1200 && !physics.touched(); i++) physics.step();
+  assert.equal(physics.touched(), true);
+  assert.ok(physics.ball().pos.y > 2, `landed at ${physics.ball().pos.y}`);
+  for (let i = 0; i < 480; i++) physics.step();
+  assert.ok(physics.ball().pos.y > 0);
 });

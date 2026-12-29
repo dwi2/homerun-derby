@@ -40,7 +40,7 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `contact.maxExitMph` | How hard a perfect swing hits |
 | `air.cd` | Air drag. Lower means longer homers |
 | `gravity` | 1.62 is the Moon |
-| `fence` | Distances and wall height |
+| `fence`, `foulGround` | Distances and wall heights |
 | `pitches`, `pitchSpin` | Pitch speeds, types and break |
 | `aimForgiveness` | Lower is easier in Aim mode |
 
@@ -55,7 +55,8 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `aero`, `bat`, `contact`, `field`, `pitching`, `game` | The rules, as plain functions |
 | `physics` | Rapier: the ball, ground, wall and stands |
 | `clock`, `session` | Time and the flow of a round |
-| `stadium`, `crowd`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
+| `ballpark` | The shape of the walls, stands and dugouts |
+| `stadium`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
 | `hud`, `units`, `input`, `audio`, `batsound`, `crowdvoice`, `storage` | Menus, controls, sound and best scores |
 
 ## Publishing

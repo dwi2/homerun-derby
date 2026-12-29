@@ -28,6 +28,7 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 **Added after the first playtest (you)**
 - Three difficulty levels in both batting modes: Easy, Normal (default) and Hard. Hard is the original tuning; the contact table below uses its 90 ms window. Levels change the timing window, pitch speed and Timing-mode luck. Best scores are kept per mode and level.
 - The batter can hit left- or right-handed (default right). A left-hander is mirrored: early swings pull to right field. Best scores don't depend on the side.
+- Foul territory has seats close to the lines and behind home plate, plus a dugout with players on each side.
 
 ## Approaches considered
 

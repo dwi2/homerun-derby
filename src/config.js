@@ -26,8 +26,19 @@ export const CONFIG = {
   air: { density: 1.2, cd: 0.39 },
 
   fence: { centreFt: 400, lineFt: 330, height: 3, poleHeight: 12, poleHitRadius: 0.3 },
-  // Seating bowl behind the wall. Angles run from left (-) to right (+).
-  stands: { gap: 4, startHeight: 3, depth: 26, rise: 13, edgeDeg: 132, segmentDeg: 4 },
+  // Foul territory: how far the side walls are from the foul lines, and the
+  // backstop from home plate.
+  foulGround: { width: 17, backstop: 18, wallHeight: 1.3 },
+  // along: distance from home plate, measured down the foul line.
+  dugout: { along: 21, length: 20, depth: 2.8, height: 2.3 },
+  // gap: from the wall to the first row.
+  stands: {
+    fair: { gap: 4, startHeight: 3 },
+    foul: { gap: 0.8, startHeight: 1.6 },
+    depth: 26,
+    rise: 13,
+    rows: 15,
+  },
   bounce: { ball: 0.5, rollingDamping: 0.6 },
   zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
 
