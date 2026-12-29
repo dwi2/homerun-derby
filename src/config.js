@@ -72,6 +72,17 @@ export const CONFIG = {
     maxSprayDeg: 60,
     spin: { base: 600, perMetre: 55000, min: -2000, max: 3200 },
   },
+  // A hit this good might well go out, so it earns the burst and the comet.
+  // Balls that fall short get them too; only the fence settles it.
+  crushed: {
+    minExitMph: 98,
+    launchDeg: [20, 42],
+    maxSprayDeg: 45,
+    // Seconds.
+    freeze: 0.08, // the game stops with the bat on the ball
+    burst: 0.5,
+    fade: 0.5, // the comet going out when the ball stays in
+  },
   // Timing mode picks the bat height for you, less accurately when mistimed.
   autoAim: { dy: 0.03, dySd: 0.006, dySdMistimed: 0.0225, dxSd: 0.034 },
   // Aim mode: your aiming error is multiplied by this. Lower is more forgiving.

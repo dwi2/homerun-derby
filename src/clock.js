@@ -6,12 +6,16 @@ export function createClock() {
   let simTime = 0; // game time of the last frame, s
   let steps = 0;
   let paused = false;
+  let holdLeft = 0; // s
 
   return {
     advance(nowMs) {
       if (paused) return 0;
       if (last !== null) {
-        simTime += Math.min(CONFIG.timing.maxFrame, Math.max(0, (nowMs - last) / 1000));
+        const elapsed = Math.min(CONFIG.timing.maxFrame, Math.max(0, (nowMs - last) / 1000));
+        const held = Math.min(holdLeft, elapsed);
+        holdLeft -= held;
+        simTime += elapsed - held;
       }
       last = nowMs;
       const due = Math.floor(simTime / CONFIG.step + 1e-6);
@@ -23,7 +27,16 @@ export function createClock() {
     // Game time of an input event, which usually lands between frames.
     simTimeAt(eventMs) {
       if (last === null) return simTime;
-      return simTime + Math.min(CONFIG.timing.maxFrame, (eventMs - last) / 1000);
+      const elapsed = Math.min(CONFIG.timing.maxFrame, (eventMs - last) / 1000);
+      return simTime + (holdLeft ? Math.max(0, elapsed - holdLeft) : elapsed);
+    },
+
+    // Freezes the game for a moment. unusedSteps: how many of this frame's steps
+    // have not run. Time rewinds past them, so the game stops exactly here.
+    hold(seconds, unusedSteps = 0) {
+      holdLeft = seconds;
+      steps -= unusedSteps;
+      simTime -= unusedSteps * CONFIG.step;
     },
 
     // How far between the last step and the next we are, 0 to 1.
