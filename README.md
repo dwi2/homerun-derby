@@ -2,6 +2,8 @@
 
 A 3D home run derby that runs in the browser: plain HTML, CSS and JavaScript, with Three.js for graphics and Rapier for physics.
 
+**Play it: https://dwi2.github.io/homerun-derby/** (needs a mouse or keyboard)
+
 ## Run it
 
 ```
