@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CONFIG } from '../src/config.js';
 import { createClock } from '../src/clock.js';
 
 test('one second of 60 Hz frames is 240 steps', () => {
@@ -33,4 +34,39 @@ test('click times fall between frames', () => {
   clock.advance(16);
   assert.ok(Math.abs(clock.simTimeAt(24) - clock.simTimeAt(16) - 0.008) < 1e-9);
   assert.ok(Math.abs(clock.simTimeAt(16) - 0.016) < 1e-9);
+});
+
+test('a hold stops the game for its length, then play carries on', () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.advance(20);
+  const before = clock.alpha;
+  clock.hold(0.08);
+  assert.equal(clock.advance(60), 0);
+  assert.equal(clock.advance(99), 0);
+  assert.equal(clock.alpha, before);
+  const steps = clock.advance(150); // 50 ms after the hold ended
+  assert.ok(Math.abs(steps - 12) <= 1, `${steps}`);
+});
+
+test('a hold partway through a frame rewinds to the last step that ran', () => {
+  const clock = createClock();
+  clock.advance(0);
+  const due = clock.advance(50);
+  clock.hold(0.08, due - 2); // stopped after two steps
+  assert.equal(clock.advance(100), 0);
+  assert.ok(Math.abs(clock.simTimeAt(100) - 2 * CONFIG.step) < CONFIG.step);
+  assert.ok(Math.abs(clock.advance(150) - 5) <= 1); // 20 ms after the hold
+});
+
+test('pausing during a hold keeps the rest of it', () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.hold(0.08);
+  clock.advance(40);
+  clock.pause();
+  assert.equal(clock.advance(5000), 0);
+  clock.resume(60000);
+  assert.equal(clock.advance(60039), 0);
+  assert.ok(clock.advance(60060) > 0);
 });

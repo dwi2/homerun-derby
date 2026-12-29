@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CONFIG } from '../src/config.js';
+import { CONFIG, FT } from '../src/config.js';
 import { stepFlight } from '../src/aero.js';
-import { fenceEvent } from '../src/field.js';
-import { aimOffsets, launchState, resolveContact, timingOffsets } from '../src/contact.js';
+import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/field.js';
+import { aimOffsets, isCrushed, launchState, resolveContact, timingOffsets } from '../src/contact.js';
 import { gaussian, seeded } from './helpers.js';
 
 const perfect = resolveContact({ dt: 0, dy: 0.03, dx: 0 });
@@ -99,3 +99,52 @@ test('a left-handed batter pulls to right field, with the same power', () => {
   assert.equal(left.exitVelocityMph, right.exitVelocityMph);
   assert.equal(left.launchAngleDeg, right.launchAngleDeg);
 });
+
+test('crushed means hard, in the air and fair', () => {
+  const hit = { exitVelocityMph: 104, launchAngleDeg: 30, sprayDeg: 10 };
+  assert.equal(isCrushed(hit), true);
+  for (const [name, inside, outside] of [
+    ['exitVelocityMph', 98, 97.9],
+    ['launchAngleDeg', 20, 19.9],
+    ['launchAngleDeg', 42, 42.1],
+    ['sprayDeg', 45, 45.1],
+    ['sprayDeg', -45, -45.1],
+  ]) {
+    assert.equal(isCrushed({ ...hit, [name]: inside }), true, `${name} ${inside}`);
+    assert.equal(isCrushed({ ...hit, [name]: outside }), false, `${name} ${outside}`);
+  }
+});
+
+// The comet promises that the ball might go out, so it has to be true.
+for (const mode of ['timing', 'aim']) {
+  test(`in ${mode} mode, crushed balls go out more often than not, or nearly do`, () => {
+    const rng = seeded(5);
+    const level = CONFIG.difficulty.normal;
+    const target = { x: 0, y: 0.8 };
+    let crushed = 0;
+    let homers = 0;
+    while (crushed < 500) {
+      const dt = gaussian(rng) * 0.03;
+      const cursor = { x: gaussian(rng) * 0.08, y: 0.73 + gaussian(rng) * 0.05 };
+      const offsets = mode === 'aim' ? aimOffsets(cursor, target) : timingOffsets(dt, rng, level);
+      const hit = resolveContact({ dt, ...offsets }, level);
+      if (!hit || !isCrushed(hit)) continue;
+      crushed++;
+      let ball = launchState(hit, { ...target, z: 0 });
+      let crossed = null;
+      while (!crossed && ball.pos.y > 0) {
+        const prev = ball.pos;
+        ball = stepFlight(ball, CONFIG.step);
+        crossed = fenceEvent(prev, ball.pos);
+      }
+      if (crossed === 'homer' || crossed === 'pole') {
+        homers++;
+        continue;
+      }
+      const shortFt = (fenceDistance(sprayDeg(ball.pos)) - Math.hypot(ball.pos.x, ball.pos.z)) / FT;
+      assert.ok(isFair(ball.pos) && shortFt < 30, `${shortFt} ft short`);
+    }
+    const share = homers / crushed;
+    assert.ok(share > 0.55 && share < 0.75, `${share}`);
+  });
+}

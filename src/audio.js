@@ -1,4 +1,4 @@
-import { batCrack, parkEcho } from './batsound.js';
+import { batCrack, heaviness, parkEcho } from './batsound.js';
 import { crowdVoices } from './crowdvoice.js';
 
 const VOICE_RATE = 24000; // plenty for voices, and half the work
@@ -94,8 +94,13 @@ export function createAudio() {
     crack: whenReady((strength) => {
       const source = ctx.createBufferSource();
       source.buffer = toBuffer(batCrack(ctx.sampleRate, strength));
-      source.connect(master);
-      source.connect(echo);
+      const volume = ctx.createGain();
+      volume.gain.value = 1.2;
+      source.connect(volume).connect(master);
+      // The hardest hits ring around the park more.
+      const ring = ctx.createGain();
+      ring.gain.value = 0.7 + 0.9 * heaviness(strength);
+      source.connect(ring).connect(echo);
       source.start();
     }),
 

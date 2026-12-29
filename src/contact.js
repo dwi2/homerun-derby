@@ -27,6 +27,17 @@ export function resolveContact({ dt, dy, dx, bats = 'right' }, level = CONFIG.di
   };
 }
 
+// Good enough that it might go out. Says nothing about whether it will.
+export function isCrushed({ exitVelocityMph, launchAngleDeg, sprayDeg }) {
+  const { minExitMph, launchDeg, maxSprayDeg } = CONFIG.crushed;
+  return (
+    exitVelocityMph >= minExitMph &&
+    launchAngleDeg >= launchDeg[0] &&
+    launchAngleDeg <= launchDeg[1] &&
+    Math.abs(sprayDeg) <= maxSprayDeg
+  );
+}
+
 export function launchState(hit, pos) {
   const speed = hit.exitVelocityMph * MPH;
   const up = hit.launchAngleDeg * DEG;

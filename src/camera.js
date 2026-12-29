@@ -3,13 +3,19 @@ import { foulOffset } from './ballpark.js';
 
 const PLATE = { pos: new Vector3(0.25, 1.95, 4.5), look: new Vector3(0, 0.75, -12), fov: 42 };
 
+const KICK = { seconds: 0.3, size: 0.07 }; // metres
+
 export function createCameraRig(camera) {
   const look = PLATE.look.clone();
   const wantPos = new Vector3();
   const wantLook = new Vector3();
+  const rest = new Vector3(); // where the camera is, ignoring any kick
+  let kickLeft = 0;
 
   function snapHome() {
-    camera.position.copy(PLATE.pos);
+    kickLeft = 0;
+    rest.copy(PLATE.pos);
+    camera.position.copy(rest);
     look.copy(PLATE.look);
     camera.fov = PLATE.fov;
     camera.lookAt(look);
@@ -19,6 +25,11 @@ export function createCameraRig(camera) {
 
   return {
     snapHome,
+
+    // A jolt when the ball is crushed.
+    kick() {
+      kickLeft = 1;
+    },
 
     update(session, ballPos, dt, bats) {
       const chasing =
@@ -44,7 +55,15 @@ export function createCameraRig(camera) {
         if (bats === 'left') wantPos.x *= -1; // keep the batter from blocking the view
         wantLook.copy(PLATE.look);
       }
-      camera.position.lerp(wantPos, 1 - Math.exp(-speed * dt));
+      rest.lerp(wantPos, 1 - Math.exp(-speed * dt));
+      camera.position.copy(rest);
+      if (kickLeft > 0) {
+        const push = KICK.size * kickLeft ** 2;
+        const phase = (1 - kickLeft) * 16;
+        camera.position.x += push * Math.sin(phase);
+        camera.position.y += push * Math.cos(phase);
+        kickLeft -= dt / KICK.seconds;
+      }
       look.lerp(wantLook, 1 - Math.exp(-(chasing ? 9 : 5) * dt));
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt));
       camera.lookAt(look);

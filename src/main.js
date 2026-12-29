@@ -15,10 +15,11 @@ try {
 
 async function start() {
   // Loaded here so that a failure reaches the message above.
-  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }, { createEffects }, { createAudio }, { crowdReaction }] =
+  const [THREE, { CONFIG }, { isCrushed }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }, { createEffects }, { createAudio }, { crowdReaction }] =
     await Promise.all([
       import('three'),
       import('./config.js'),
+      import('./contact.js'),
       import('./physics.js'),
       import('./session.js'),
       import('./clock.js'),
@@ -56,6 +57,7 @@ async function start() {
   let clock = createClock();
   let session = null;
   let lastFrame = performance.now();
+  const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const playing = () => session !== null && session.phase !== 'over';
 
   function resize() {
@@ -76,7 +78,8 @@ async function start() {
     hud.showPause(on);
   }
 
-  function handle(event) {
+  // unusedSteps: how many of this frame's steps come after this one.
+  function handle(event, unusedSteps) {
     if (event.type === 'windup') {
       hud.clearPitch();
       effects.trail(null);
@@ -84,6 +87,14 @@ async function start() {
     if (event.type === 'contact') {
       hud.showHit(event.hit);
       audio.crack(event.hit.exitVelocityMph / CONFIG.contact.maxExitMph);
+      if (isCrushed(event.hit)) {
+        effects.crush(session.ballPos, { flash: !lessMotion.matches });
+        if (!lessMotion.matches) {
+          rig.kick();
+          clock.hold(CONFIG.crushed.freeze, unusedSteps);
+          return true; // stop here for this frame
+        }
+      }
     }
     if (event.type === 'homer') {
       stadium.celebrate();
@@ -93,6 +104,7 @@ async function start() {
     if (event.type === 'result') {
       hud.update(session.round);
       stadium.showScore(session.round);
+      if (event.result.kind !== 'homer') effects.fade();
       audio.react(crowdReaction(event.result));
       hud.showResult(event.result, session.swingInfo);
     }
@@ -114,8 +126,12 @@ async function start() {
     const dt = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     if (playing()) {
-      for (let steps = clock.advance(now); steps > 0; steps--) {
-        for (const event of session.tick()) handle(event);
+      let steps = clock.advance(now);
+      while (steps > 0) {
+        steps--;
+        for (const event of session.tick()) {
+          if (handle(event, steps)) steps = 0;
+        }
       }
     }
     if (!clock.paused) {
@@ -125,7 +141,7 @@ async function start() {
       drawBall(alpha);
       rig.update(session, ball.position, dt, bats);
       stadium.update(dt);
-      effects.update(dt);
+      effects.update(dt, ball.position);
       if (session?.phase === 'flight') effects.trail(ball.position);
       const batting = playing() && ['windup', 'pitch'].includes(session.phase);
       const aiming = batting && session.round.mode === 'aim';
