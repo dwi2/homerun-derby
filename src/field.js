@@ -58,3 +58,26 @@ export function fenceEvent(prev, cur) {
   if (!isFair(crossing)) return null;
   return crossing.y > CONFIG.fence.height ? 'homer' : 'wall';
 }
+
+// The fence as straight pieces. yaw turns local -z to face outward.
+export function fenceSegments() {
+  const { edgeDeg, segmentDeg } = CONFIG.stands;
+  const point = (deg) => {
+    const d = fenceDistance(deg);
+    return { x: d * Math.sin(deg * DEG), z: -d * Math.cos(deg * DEG) };
+  };
+  const segments = [];
+  for (let deg = -edgeDeg; deg < edgeDeg; deg += segmentDeg) {
+    const a = point(deg);
+    const b = point(deg + segmentDeg);
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    segments.push({
+      x: (a.x + b.x) / 2,
+      z: (a.z + b.z) / 2,
+      length,
+      yaw: -Math.atan2(b.z - a.z, b.x - a.x),
+      out: { x: (b.z - a.z) / length, z: -(b.x - a.x) / length },
+    });
+  }
+  return segments;
+}

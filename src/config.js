@@ -15,6 +15,9 @@ export const CONFIG = {
   air: { density: 1.2, cd: 0.39 },
 
   fence: { centreFt: 400, lineFt: 330, height: 3, poleHeight: 12, poleHitRadius: 0.3 },
+  // Seating bowl behind the wall. Angles run from left (-) to right (+).
+  stands: { gap: 4, startHeight: 3, depth: 26, rise: 13, edgeDeg: 132, segmentDeg: 4 },
+  bounce: { ball: 0.5, rollingDamping: 0.6 },
   zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
 
   contact: {
