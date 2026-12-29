@@ -1,8 +1,11 @@
+import { batCrack, parkEcho } from './batsound.js';
+
 // All sound is made here from noise and simple tones; there are no audio files.
 export function createAudio() {
   let ctx = null;
   let master = null;
   let noise = null;
+  let echo = null;
   let muted = false;
   const LEVEL = 0.7;
 
@@ -16,8 +19,20 @@ export function createAudio() {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
+    echo = ctx.createConvolver();
+    echo.buffer = toBuffer(parkEcho(ctx.sampleRate));
+    const echoLevel = ctx.createGain();
+    echoLevel.gain.value = 0.45;
+    echo.connect(echoLevel).connect(master);
+
     hiss({ freq: 420, q: 0.6, loop: true }).value = 0.05; // crowd murmur
     hiss({ freq: 1100, q: 1.2, loop: true }).value = 0.012;
+  }
+
+  function toBuffer(samples) {
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.copyToChannel(samples, 0);
+    return buffer;
   }
 
   // Filtered noise. Returns its volume control.
@@ -60,17 +75,13 @@ export function createAudio() {
       }
     },
 
+    // strength: 0 to 1, from exit velocity.
     crack: whenReady((strength) => {
-      shape(hiss({ freq: 1900 + 900 * strength, q: 0.9, seconds: 0.15 }), [[0.002, 0.9 * strength], [0.03, 0.2 * strength], [0.12, 0]]);
-      const tone = ctx.createOscillator();
-      const volume = ctx.createGain();
-      tone.type = 'triangle';
-      tone.frequency.setValueAtTime(900, ctx.currentTime);
-      tone.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.07);
-      tone.connect(volume).connect(master);
-      shape(volume.gain, [[0.002, 0.7 * strength], [0.1, 0]]);
-      tone.start();
-      tone.stop(ctx.currentTime + 0.12);
+      const source = ctx.createBufferSource();
+      source.buffer = toBuffer(batCrack(ctx.sampleRate, strength));
+      source.connect(master);
+      source.connect(echo);
+      source.start();
     }),
 
     whoosh: whenReady(() => {
