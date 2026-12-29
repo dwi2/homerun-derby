@@ -128,3 +128,17 @@ test('the round uses the chosen batting side', () => {
   assert.equal(session.bats, 'left');
   assert.ok(find(playPitch(session, -0.04), 'contact').hit.sprayDeg > 10);
 });
+
+test('a well-timed miss says where the bat went', () => {
+  const missAt = (dx, dy) => {
+    const session = newSession(5, 'aim');
+    runUntil(session, inPhase('pitch'));
+    const { x, y } = session.pitch.target;
+    playPitch(session, 0, { x: x + dx, y: y + dy });
+    return session.swingInfo.missed;
+  };
+  assert.equal(missAt(0, -0.3), 'under');
+  assert.equal(missAt(0, 0.3), 'over');
+  assert.equal(missAt(0.7, 0), 'wide');
+  assert.equal(missAt(0, -0.06), null);
+});

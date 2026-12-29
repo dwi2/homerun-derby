@@ -1,0 +1,56 @@
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+
+// The strike zone outline and the bat-shaped cursor used in Aim mode.
+export function createAim(scene, camera) {
+  const { halfWidth, bottom, top } = CONFIG.zone;
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // Drawn over everything so the batter never hides them.
+  const overlay = (color, opacity) =>
+    new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, toneMapped: false });
+  const add = (parent, geometry, material, x = 0, y = 0) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, 0);
+    mesh.renderOrder = 10;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const line = overlay('#ffffff', 0.55);
+  const height = top - bottom;
+  const middle = (top + bottom) / 2;
+  for (const side of [-1, 1]) {
+    add(group, new THREE.PlaneGeometry(0.008, height), line, side * halfWidth, middle);
+    add(group, new THREE.PlaneGeometry(halfWidth * 2, 0.008), line, 0, middle + (side * height) / 2);
+  }
+
+  // The dot is the sweet spot.
+  const cursor = new THREE.Group();
+  group.add(cursor);
+  add(cursor, new THREE.CapsuleGeometry(0.033, 0.36, 6, 12).rotateZ(Math.PI / 2), overlay('#ffc93c', 0.45));
+  add(cursor, new THREE.CircleGeometry(0.016, 20), overlay('#ffffff', 0.95)).renderOrder = 11;
+
+  const raycaster = new THREE.Raycaster();
+  const platePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const point = new THREE.Vector3();
+
+  // Where a screen position lands on the upright plane above the plate.
+  function cursorAt(clientX, clientY) {
+    raycaster.setFromCamera(
+      new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2),
+      camera,
+    );
+    if (!raycaster.ray.intersectPlane(platePlane, point)) return { x: 0, y: middle };
+    return { x: point.x, y: point.y };
+  }
+
+  return {
+    cursorAt,
+    update(visible, clientX, clientY) {
+      group.visible = visible;
+      if (visible) cursor.position.set(...Object.values(cursorAt(clientX, clientY)), 0);
+    },
+  };
+}

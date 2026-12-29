@@ -36,7 +36,6 @@ fieldset { border: 0; padding: 0; margin: 24px 0 0; display: grid; gap: 8px; }
 legend { padding: 0 0 8px; }
 label { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 label:has(:checked) { border-color: var(--accent); }
-label:has(:disabled) { opacity: .5; cursor: default; }
 label b { display: block; font-size: 20px; }
 .options { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
 .options label { justify-content: center; padding: 12px 6px; gap: 8px; }
@@ -47,4 +46,6 @@ input { accent-color: var(--accent); }
 button { margin-top: 24px; width: 100%; padding: 14px; border: 0; border-radius: 4px; background: var(--accent); color: #1c1a10; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
 button:hover { background: #ffd970; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#menu-best { color: var(--accent); }
+.aiming { cursor: none; }
 .keys { font-size: 15px; opacity: .8; }

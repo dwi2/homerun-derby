@@ -1,6 +1,8 @@
 import { createHud } from './hud.js';
+import { createStorage } from './storage.js';
 
-const hud = createHud(document);
+const storage = createStorage(() => window.localStorage);
+const hud = createHud(document, storage.getBest);
 
 try {
   await start();
@@ -11,7 +13,7 @@ try {
 
 async function start() {
   // Loaded here so that a failure reaches the message above.
-  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }] =
+  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }] =
     await Promise.all([
       import('three'),
       import('./config.js'),
@@ -22,6 +24,7 @@ async function start() {
       import('./stadium.js'),
       import('./players.js'),
       import('./camera.js'),
+      import('./aim.js'),
     ]);
 
   const physics = await createPhysics();
@@ -34,6 +37,8 @@ async function start() {
   const rig = createCameraRig(camera);
   const stadium = createStadium(scene);
   const players = createPlayers(scene);
+  const aim = createAim(scene, camera);
+  const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.75 };
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(CONFIG.ball.radius, 24, 16),
     new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }),
@@ -55,7 +60,10 @@ async function start() {
 
   function setPaused(on) {
     if (!playing() || on === clock.paused) return;
-    if (on) clock.pause();
+    if (on) {
+      clock.pause();
+      document.body.classList.remove('aiming'); // bring the pointer back for the menu
+    }
     else clock.resume(performance.now());
     hud.showPause(on);
   }
@@ -66,9 +74,9 @@ async function start() {
     if (event.type === 'homer') stadium.celebrate();
     if (event.type === 'result') {
       hud.update(session.round);
-      hud.showResult(event.result, session.swingInfo?.mistimed ?? null);
+      hud.showResult(event.result, session.swingInfo);
     }
-    if (event.type === 'roundOver') hud.showSummary(event.round, false);
+    if (event.type === 'roundOver') hud.showSummary(event.round, storage.saveRound(event.round));
   }
 
   function drawBall(alpha) {
@@ -97,6 +105,9 @@ async function start() {
       drawBall(alpha);
       rig.update(session, ball.position, dt, bats);
       stadium.update(dt);
+      const aiming = playing() && session.round.mode === 'aim' && ['windup', 'pitch'].includes(session.phase);
+      aim.update(aiming, mouse.x, mouse.y);
+      document.body.classList.toggle('aiming', aiming);
     }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -105,15 +116,16 @@ async function start() {
   hud.onStart(({ mode, difficulty, bats }) => {
     clock = createClock();
     session = createSession({ physics, mode, difficulty, bats, rng: Math.random });
-    hud.startRound(session.round, { homers: 0, longestFt: 0 });
+    hud.startRound(session.round);
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };
   });
   hud.onResume(() => setPaused(false));
   createInput(window, {
-    onSwing: (eventMs) => {
-      if (playing() && !clock.paused) session.swing(clock.simTimeAt(eventMs));
+    onSwing: (eventMs, x, y) => {
+      if (playing() && !clock.paused) session.swing(clock.simTimeAt(eventMs), aim.cursorAt(x, y));
     },
+    onMove: (x, y) => Object.assign(mouse, { x, y }),
     onPause: () => setPaused(!clock.paused),
   });
   window.addEventListener('blur', () => setPaused(true));

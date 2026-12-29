@@ -5,6 +5,14 @@ import { fenceEvent, isFair } from './field.js';
 import { applyResult, createRound } from './game.js';
 import { choosePitch, solveRelease } from './pitching.js';
 
+// Which way a swing missed the ball, ignoring its timing.
+function whereMissed({ dy, dx }) {
+  const { reachX, reachY } = CONFIG.contact;
+  if (Math.abs(dx) > reachX) return 'wide';
+  if (Math.abs(dy) >= reachY) return dy > 0 ? 'under' : 'over';
+  return null;
+}
+
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
 export function createSession({ physics, mode, difficulty, bats = 'right', rng }) {
@@ -132,6 +140,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
         contactAt: hit ? arrivalTime : simTime + timing.swing,
         hit,
         mistimed: Math.abs(dt) <= level.window ? null : dt < 0 ? 'early' : 'late',
+        missed: hit ? null : whereMissed(offsets),
         // Where the sweet spot goes, for drawing the swing.
         batAt: { x: pitch.target.x - offsets.dx, y: pitch.target.y - offsets.dy },
       };

@@ -3,13 +3,23 @@ import { CONFIG } from './config.js';
 const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing' };
 const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
 const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', wide: 'Off the end of the bat' };
 const feet = (ft) => `${Math.round(ft)} ft`;
 
-export function createHud(root) {
+// getBest(mode, difficulty) -> {homers, longestFt}
+export function createHud(root, getBest) {
   const el = (id) => root.getElementById(id);
   let best = { homers: 0, longestFt: 0 };
 
   const chosen = (name) => root.querySelector(`input[name="${name}"]:checked`).value;
+
+  function showBest() {
+    const { homers, longestFt } = getBest(chosen('mode'), chosen('difficulty'));
+    el('menu-best').textContent = homers
+      ? `Your best here: ${homers} ${homers === 1 ? 'homer' : 'homers'}, longest ${feet(longestFt)}`
+      : 'No best score here yet';
+  }
+  el('menu').addEventListener('change', showBest);
 
   return {
     onStart(fn) {
@@ -32,12 +42,13 @@ export function createHud(root) {
     },
 
     showTitle() {
+      showBest();
       el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;
       el('menu').hidden = false;
     },
 
-    startRound(round, modeBest) {
-      best = modeBest;
+    startRound(round) {
+      best = getBest(round.mode, round.difficulty);
       el('mode-label').textContent = `${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
       this.update(round);
       this.clearPitch();
@@ -63,16 +74,20 @@ export function createHud(root) {
       el('readout').hidden = false;
     },
 
-    // mistimed: 'early', 'late' or null.
-    showResult(result, mistimed) {
+    showResult(result, swingInfo) {
       let text = RESULT_TEXT[result.kind];
-      if (result.kind === 'miss' && mistimed) text = `Too ${mistimed}`;
+      if (result.kind === 'miss') {
+        const { mistimed, missed } = swingInfo;
+        if (mistimed) text = `Too ${mistimed}`;
+        else if (missed) text = MISS_TEXT[missed];
+      }
       el('result').textContent = text;
       el('result').className = result.kind;
       if (result.distanceFt !== undefined) el('distance').textContent = feet(result.distanceFt);
     },
 
     showSummary(round, isBest) {
+      showBest();
       el('hud').hidden = true;
       el('menu-title').textContent = `${round.homers} ${round.homers === 1 ? 'homer' : 'homers'}`;
       const longest = round.homers
