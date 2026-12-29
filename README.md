@@ -26,6 +26,7 @@ You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is f
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it.
 - **Early or late:** early swings pull the ball, late swings go the other way.
 - **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. Best scores are kept for each mode and difficulty.
+- **Units:** mph and feet if your browser's language is set to a US one (such as `en-US`), otherwise km/h and metres.
 
 ## Tinker
 
@@ -53,4 +54,4 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `physics` | Rapier: the ball, ground, wall and stands |
 | `clock`, `session` | Time and the flow of a round |
 | `stadium`, `crowd`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
-| `hud`, `input`, `audio`, `batsound`, `storage` | Menus, controls, sound and best scores |
+| `hud`, `units`, `input`, `audio`, `batsound`, `storage` | Menus, controls, sound and best scores |

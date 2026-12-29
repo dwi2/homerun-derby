@@ -8,15 +8,15 @@ const BASE_PATH = 27.43; // 90 ft
 const FIELD_SIZE = 260; // metres covered by the painted ground
 const matte = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
 
-export function createStadium(scene) {
+export function createStadium(scene, units) {
   addSky(scene);
   addLights(scene);
   addGround(scene);
-  addFence(scene);
+  addFence(scene, units);
   addStands(scene);
   addTowers(scene);
   const crowd = createCrowd(scene);
-  const showScore = addScoreboard(scene);
+  const showScore = addScoreboard(scene, units);
 
   return {
     showScore,
@@ -185,7 +185,7 @@ function addGround(scene) {
   scene.add(rubber);
 }
 
-function addFence(scene) {
+function addFence(scene, units) {
   const { height, poleHeight } = CONFIG.fence;
   const padding = matte('#17503a');
   const trim = new THREE.MeshBasicMaterial({ color: '#e8b93a' });
@@ -208,7 +208,7 @@ function addFence(scene) {
       ctx.fillStyle = '#ffffff';
       ctx.font = '700 104px "Arial Narrow", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(Math.round(distance / FT), 128, 102);
+      ctx.fillText(units.length(distance / FT), 128, 102);
     });
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(4, 2),
@@ -283,7 +283,7 @@ function addTowers(scene) {
   }
 }
 
-function addScoreboard(scene) {
+function addScoreboard(scene, units) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 384;
@@ -298,7 +298,7 @@ function addScoreboard(scene) {
     ctx.fillStyle = '#ffc93c';
     ctx.font = '700 84px "Arial Narrow", Arial, sans-serif';
     ctx.fillText('HOME RUN DERBY', 512, 96);
-    const cells = [['HOMERS', round?.homers ?? 0], ['OUTS', round?.outs ?? 0], ['LONGEST', Math.round(round?.longestFt ?? 0)]];
+    const cells = [['HOMERS', round?.homers ?? 0], ['OUTS', round?.outs ?? 0], [`LONGEST (${units.lengthName})`, units.length(round?.longestFt ?? 0)]];
     cells.forEach(([name, value], i) => {
       const x = 190 + i * 322;
       ctx.fillStyle = '#f4f1e6';

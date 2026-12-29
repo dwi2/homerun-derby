@@ -1,8 +1,10 @@
 import { createHud } from './hud.js';
 import { createStorage } from './storage.js';
+import { unitsFor } from './units.js';
 
 const storage = createStorage(() => window.localStorage);
-const hud = createHud(document, storage.getBest);
+const units = unitsFor(navigator.language);
+const hud = createHud(document, storage.getBest, units);
 
 try {
   await start();
@@ -37,7 +39,7 @@ async function start() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
   const rig = createCameraRig(camera);
-  const stadium = createStadium(scene);
+  const stadium = createStadium(scene, units);
   const players = createPlayers(scene);
   const effects = createEffects(scene);
   const audio = createAudio();

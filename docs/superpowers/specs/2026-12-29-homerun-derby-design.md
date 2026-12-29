@@ -39,7 +39,7 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 
 ## How it works
 
-**Units and axes:** metres, seconds. Home plate is the origin, `-z` is centre field, `+x` is right field, `+y` is up. The UI shows mph and feet.
+**Units and axes:** metres, seconds. Home plate is the origin, `-z` is centre field, `+x` is right field, `+y` is up. The UI shows mph and feet for US locales, and km/h and metres everywhere else.
 
 **Physics:** fixed 1/240 s step with an accumulator; rendering interpolates between steps. Rapier owns the ball (continuous collision detection on) and fixed colliders for ground, wall, foul poles and stands. Each step we apply drag and spin lift: `Cd = 0.39`, `Cl = 1 / (2.32 + 0.4 / S)`, where `S = spin * radius / speed`.
 

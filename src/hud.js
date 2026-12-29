@@ -4,10 +4,9 @@ const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. O
 const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
 const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', end: 'Off the end of the bat', hands: 'In on the hands' };
-const feet = (ft) => `${Math.round(ft)} ft`;
 
 // getBest(mode, difficulty) -> {homers, longestFt}
-export function createHud(root, getBest) {
+export function createHud(root, getBest, units) {
   const el = (id) => root.getElementById(id);
   let best = { homers: 0, longestFt: 0 };
 
@@ -16,7 +15,7 @@ export function createHud(root, getBest) {
   function showBest() {
     const { homers, longestFt } = getBest(chosen('mode'), chosen('difficulty'));
     el('menu-best').textContent = homers
-      ? `Your best here: ${homers} ${homers === 1 ? 'homer' : 'homers'}, longest ${feet(longestFt)}`
+      ? `Your best here: ${homers} ${homers === 1 ? 'homer' : 'homers'}, longest ${units.distance(longestFt)}`
       : 'No best score here yet';
   }
   el('menu').addEventListener('change', showBest);
@@ -57,7 +56,7 @@ export function createHud(root, getBest) {
     update(round) {
       el('homers').textContent = round.homers;
       el('outs').textContent = `${round.outs}/${CONFIG.outsPerRound}`;
-      el('longest').textContent = round.longestFt ? feet(round.longestFt) : '–';
+      el('longest').textContent = round.longestFt ? units.distance(round.longestFt) : '–';
       el('best').textContent = Math.max(best.homers, round.homers);
     },
 
@@ -68,7 +67,7 @@ export function createHud(root, getBest) {
     },
 
     showHit(hit) {
-      el('exit-velocity').textContent = `${Math.round(hit.exitVelocityMph)} mph`;
+      el('exit-velocity').textContent = units.speed(hit.exitVelocityMph);
       el('launch-angle').textContent = `${Math.round(hit.launchAngleDeg)}°`;
       el('distance').textContent = '…';
       el('readout').hidden = false;
@@ -83,7 +82,7 @@ export function createHud(root, getBest) {
       }
       el('result').textContent = text;
       el('result').className = result.kind;
-      if (result.distanceFt !== undefined) el('distance').textContent = feet(result.distanceFt);
+      if (result.distanceFt !== undefined) el('distance').textContent = units.distance(result.distanceFt);
     },
 
     showSummary(round, isBest) {
@@ -91,7 +90,7 @@ export function createHud(root, getBest) {
       el('hud').hidden = true;
       el('menu-title').textContent = `${round.homers} ${round.homers === 1 ? 'homer' : 'homers'}`;
       const longest = round.homers
-        ? `Longest ${feet(round.longestFt)}, ${feet(round.totalFt)} in total.`
+        ? `Longest ${units.distance(round.longestFt)}, ${units.distance(round.totalFt)} in total.`
         : 'None left the park this time.';
       el('menu-text').textContent = isBest ? `New best! ${longest}` : longest;
       el('start').textContent = 'Play again';
