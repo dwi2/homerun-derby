@@ -1,4 +1,7 @@
 import { batCrack, parkEcho } from './batsound.js';
+import { crowdVoices } from './crowdvoice.js';
+
+const VOICE_RATE = 24000; // plenty for voices, and half the work
 
 // All sound is made here from noise and simple tones; there are no audio files.
 export function createAudio() {
@@ -8,6 +11,18 @@ export function createAudio() {
   let echo = null;
   let muted = false;
   const LEVEL = 0.7;
+
+  // The crowd's voices take a moment to make, so do one at a time while the
+  // menu is up. Until they're ready the crowd just stays quiet.
+  const voices = { ohh: [], aww: [] };
+  const toRecord = ['aww', 'ohh', 'aww', 'ohh', 'aww', 'ohh'];
+  function recordNext() {
+    const sound = toRecord.shift();
+    if (!sound) return;
+    voices[sound].push(crowdVoices(VOICE_RATE, sound));
+    setTimeout(recordNext, 60);
+  }
+  setTimeout(recordNext, 300);
 
   function start() {
     ctx = new AudioContext();
@@ -29,8 +44,8 @@ export function createAudio() {
     hiss({ freq: 1100, q: 1.2, loop: true }).value = 0.012;
   }
 
-  function toBuffer(samples) {
-    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+  function toBuffer(samples, sampleRate = ctx.sampleRate) {
+    const buffer = ctx.createBuffer(1, samples.length, sampleRate);
     buffer.copyToChannel(samples, 0);
     return buffer;
   }
@@ -93,8 +108,18 @@ export function createAudio() {
       shape(hiss({ freq: 2200, q: 1.5, seconds: 4.2 }), [[0.5, 0.18], [1.8, 0.12], [4.1, 0]]);
     }),
 
-    groan: whenReady(() => {
-      shape(hiss({ freq: 330, q: 1.6, seconds: 1.4 }), [[0.2, 0.26], [1.3, 0]]);
+    // reaction: from crowdReaction(), or null for silence.
+    react: whenReady((reaction) => {
+      const takes = reaction ? voices[reaction.sound] : [];
+      if (!takes.length) return;
+      const source = ctx.createBufferSource();
+      source.buffer = toBuffer(takes[Math.floor(Math.random() * takes.length)], VOICE_RATE);
+      source.playbackRate.value = 0.95 + Math.random() * 0.1; // never quite the same twice
+      const volume = ctx.createGain();
+      volume.gain.value = reaction.volume * 0.5;
+      source.connect(volume).connect(master);
+      volume.connect(echo);
+      source.start();
     }),
 
     pause(on) {

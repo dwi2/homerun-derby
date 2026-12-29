@@ -56,7 +56,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `physics` | Rapier: the ball, ground, wall and stands |
 | `clock`, `session` | Time and the flow of a round |
 | `stadium`, `crowd`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
-| `hud`, `units`, `input`, `audio`, `batsound`, `storage` | Menus, controls, sound and best scores |
+| `hud`, `units`, `input`, `audio`, `batsound`, `crowdvoice`, `storage` | Menus, controls, sound and best scores |
 
 ## Licence
 

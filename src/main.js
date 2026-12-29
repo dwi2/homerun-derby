@@ -15,7 +15,7 @@ try {
 
 async function start() {
   // Loaded here so that a failure reaches the message above.
-  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }, { createEffects }, { createAudio }] =
+  const [THREE, { CONFIG }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }, { createEffects }, { createAudio }, { crowdReaction }] =
     await Promise.all([
       import('three'),
       import('./config.js'),
@@ -29,6 +29,7 @@ async function start() {
       import('./aim.js'),
       import('./effects.js'),
       import('./audio.js'),
+      import('./crowdvoice.js'),
     ]);
 
   const physics = await createPhysics();
@@ -92,7 +93,7 @@ async function start() {
     if (event.type === 'result') {
       hud.update(session.round);
       stadium.showScore(session.round);
-      if (event.result.kind === 'foul' || event.result.kind === 'inPlay') audio.groan();
+      audio.react(crowdReaction(event.result));
       hud.showResult(event.result, session.swingInfo);
     }
     if (event.type === 'roundOver') hud.showSummary(event.round, storage.saveRound(event.round));
