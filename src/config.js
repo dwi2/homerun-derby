@@ -12,4 +12,36 @@ export const CONFIG = {
   ball: { mass: 0.145, radius: 0.0366 },
   // Lower cd = longer homers.
   air: { density: 1.2, cd: 0.39 },
+
+  fence: { centreFt: 400, lineFt: 330, height: 3, poleHeight: 12, poleHitRadius: 0.3 },
+  zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
+
+  contact: {
+    maxExitMph: 112,
+    window: 0.09, // seconds early or late before you miss
+    reachY: 0.0696, // ball radius + bat radius
+    reachX: 0.25, // half the useful barrel length
+    timingPenalty: 0.5, // exit velocity lost at the edge of the window
+    barrelPenalty: 0.5, // exit velocity lost at the end of the barrel
+    baseLaunchDeg: 8,
+    launchPerNormal: 0.75,
+    maxSprayDeg: 60,
+    spin: { base: 600, perMetre: 55000, min: -2000, max: 3200 },
+  },
+  // Timing mode picks the bat height for you, less accurately when mistimed.
+  autoAim: { dy: 0.03, dySd: 0.006, dySdPerSecond: 0.25, dxSd: 0.04 },
+  // Aim mode: 0.5 halves your aiming error. Lower is more forgiving.
+  aimForgiveness: 0.5,
+
+  release: { x: -0.5, y: 1.8, z: -16.8 },
+  pitches: {
+    timing: { speedMph: [60, 70], types: ['fastball'], outside: 0 },
+    aim: { speedMph: [68, 82], types: ['fastball', 'curve', 'slider'], outside: 0.1 },
+  },
+  // Spin in rpm around each axis, for a ball travelling toward the plate.
+  pitchSpin: {
+    fastball: { x: -1500, y: 0, z: 0 },
+    curve: { x: 2200, y: 0, z: 0 },
+    slider: { x: 0, y: 2000, z: 0 },
+  },
 };
