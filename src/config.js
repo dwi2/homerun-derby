@@ -7,6 +7,7 @@ export const DEG = Math.PI / 180;
 export const RPM = (2 * Math.PI) / 60;
 
 export const CONFIG = {
+  outsPerRound: 10,
   step: 1 / 240,
   gravity: 9.81,
   ball: { mass: 0.145, radius: 0.0366 },
