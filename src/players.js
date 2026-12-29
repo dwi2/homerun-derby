@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BAT_PROFILE } from './bat.js';
 import { CONFIG, DEG } from './config.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -94,8 +95,8 @@ function createFigure(parent, { jersey, trousers, cap, glove = null }) {
     parts.torso.scale.z = 1.02;
     parts.chest.rotation.y = turn;
     parts.hips.rotation.y = hipTurn;
-    parts.belt.position.copy(hips).lerp(chest, 0.2);
-    parts.belt.rotation.y = hipTurn;
+    parts.belt.position.copy(hips).lerp(chest, 0.22);
+    parts.belt.quaternion.copy(parts.torso.quaternion); // stays round the waist when bending
     const headPos = chest.clone().add(v(0, 0.32, 0)).addScaledVector(forward, 0.03);
     stretch(parts.neck, chest, headPos);
     parts.head.position.copy(headPos);
@@ -175,8 +176,8 @@ const PITCH_KEYS = [
 // ---- Batter ----
 // Posed as a right-hander. A left-hander is the same batter mirrored across the plate.
 
-const BAT_LENGTH = 0.86;
-const SWEET_SPOT = 0.66; // from the hands
+const HANDS = 0.1; // from the knob
+const SWEET_SPOT = CONFIG.bat.length - CONFIG.bat.sweetSpotFromEnd - HANDS; // from the hands
 const FOLLOW_THROUGH = 0.32;
 
 // yaw: 0 points the bat across the plate, 90 degrees points it at the pitcher.
@@ -194,18 +195,20 @@ const FINISH = {
 function contactPose(swing, side) {
   // An early swing meets the ball with the bat turned further round.
   const yaw = (swing.hit ? -swing.hit.sprayDeg * side * 0.5 : 0) * DEG;
-  const lift = -8 * DEG;
+  const lift = -swing.lean;
   const sweetSpot = v(swing.batAt.x * side, swing.batAt.y, 0);
+  const hands = sweetSpot.addScaledVector(batDirection(yaw, lift), -SWEET_SPOT);
+  // Bend over the plate for pitches that are low or far away.
+  const chestX = Math.min(-0.72, Math.max(-0.98, hands.x - 0.4));
   return {
-    hips: v(-0.97, 0.9, 0.04), chest: v(-0.95, 1.32, 0.08), turn: 55 * DEG, hipTurn: 65 * DEG,
-    hands: sweetSpot.addScaledVector(batDirection(yaw, lift), -SWEET_SPOT),
+    hips: v(-0.97, 0.9, 0.04), chest: v(chestX, 1.34 - swing.lean * 0.18, 0.08), turn: 55 * DEG, hipTurn: 65 * DEG,
+    hands,
     yaw, lift, footL: v(-0.95, 0, -0.42), footR: v(-0.95, 0.05, 0.42),
   };
 }
 
 function createBat(parent) {
-  const profile = [[0, 0], [0.026, 0], [0.026, 0.015], [0.013, 0.03], [0.013, 0.28], [0.03, 0.58], [0.034, 0.7], [0.034, 0.9], [0.025, 0.93], [0, 0.935]];
-  const geometry = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y * (BAT_LENGTH / 0.86) - 0.1)), 20);
+  const geometry = new THREE.LatheGeometry(BAT_PROFILE.map(([radius, y]) => new THREE.Vector2(radius, y - HANDS)), 20);
   const bat = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#d9a865', roughness: 0.45 }));
   bat.castShadow = true;
   parent.add(bat);

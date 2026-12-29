@@ -1,14 +1,16 @@
 import { CONFIG, FT } from './config.js';
 import { simulateFlight } from './aero.js';
+import { batAxes, batLean } from './bat.js';
 import { aimOffsets, launchState, resolveContact, timingOffsets } from './contact.js';
 import { fenceEvent, isFair } from './field.js';
 import { applyResult, createRound } from './game.js';
 import { choosePitch, solveRelease } from './pitching.js';
 
 // Which way a swing missed the ball, ignoring its timing.
-function whereMissed({ dy, dx }, bats) {
-  const { reachX, reachY } = CONFIG.contact;
-  if (Math.abs(dx) > reachX) return dx > 0 === (bats === 'right') ? 'end' : 'hands';
+function whereMissed({ dy, dx }) {
+  const { reachEnd, reachHands, reachY } = CONFIG.contact;
+  if (dx > reachEnd) return 'end';
+  if (dx < -reachHands) return 'hands';
   if (Math.abs(dy) >= reachY) return dy > 0 ? 'under' : 'over';
   return null;
 }
@@ -133,16 +135,22 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
     swing(simTime, cursor) {
       if (phase !== 'pitch' || swingInfo) return false;
       const dt = simTime + timing.swing - arrivalTime;
-      const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target) : timingOffsets(dt, rng, level);
+      const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target, bats) : timingOffsets(dt, rng, level);
+      const lean = batLean(mode === 'aim' ? cursor : pitch.target, bats);
+      const { along, up } = batAxes(lean, bats);
       const hit = resolveContact({ dt, bats, ...offsets }, level);
       swingInfo = {
         start: simTime,
         contactAt: hit ? arrivalTime : simTime + timing.swing,
         hit,
         mistimed: Math.abs(dt) <= level.window ? null : dt < 0 ? 'early' : 'late',
-        missed: hit ? null : whereMissed(offsets, bats),
+        missed: hit ? null : whereMissed(offsets),
         // Where the sweet spot goes, for drawing the swing.
-        batAt: { x: pitch.target.x - offsets.dx, y: pitch.target.y - offsets.dy },
+        batAt: {
+          x: pitch.target.x - offsets.dx * along.x - offsets.dy * up.x,
+          y: pitch.target.y - offsets.dx * along.y - offsets.dy * up.y,
+        },
+        lean,
       };
       return true;
     },

@@ -39,10 +39,19 @@ export const CONFIG = {
     hard: { window: 0.09, pitchSpeed: 1, scatter: 1 },
   },
 
+  bat: {
+    length: 0.86, // 34 inches
+    sweetSpotFromEnd: 0.14, // 5.5 inches
+    // How far the barrel drops for a pitch at the bottom of the zone.
+    lowInsideDeg: 20,
+    lowAwayDeg: 35,
+  },
+
   contact: {
     maxExitMph: 112,
     reachY: 0.0696, // ball radius + bat radius
-    reachX: 0.25, // half the useful barrel length
+    reachEnd: 0.18, // sweet spot to the end of the bat, plus the ball
+    reachHands: 0.25, // sweet spot back toward the hands
     timingPenalty: 0.5, // exit velocity lost at the edge of the window
     barrelPenalty: 0.5, // exit velocity lost at the end of the barrel
     baseLaunchDeg: 8,
@@ -51,7 +60,7 @@ export const CONFIG = {
     spin: { base: 600, perMetre: 55000, min: -2000, max: 3200 },
   },
   // Timing mode picks the bat height for you, less accurately when mistimed.
-  autoAim: { dy: 0.03, dySd: 0.006, dySdMistimed: 0.0225, dxSd: 0.04 },
+  autoAim: { dy: 0.03, dySd: 0.006, dySdMistimed: 0.0225, dxSd: 0.034 },
   // Aim mode: 0.5 halves your aiming error. Lower is more forgiving.
   aimForgiveness: 0.5,
 

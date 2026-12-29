@@ -1,3 +1,4 @@
+import { batAxes, batLean } from './bat.js';
 import { CONFIG, DEG, MPH, RPM } from './config.js';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -7,16 +8,17 @@ function gaussian(rng) {
 }
 
 // dt: seconds late (negative is early). dy: how far the bat is under the ball.
-// dx: distance from the sweet spot. bats: 'right' or 'left'. Returns null for a miss.
+// dx: distance from the sweet spot, positive toward the end of the bat. bats: 'right' or 'left'. Returns null for a miss.
 export function resolveContact({ dt, dy, dx, bats = 'right' }, level = CONFIG.difficulty.hard) {
   const c = CONFIG.contact;
   const mistimed = dt / level.window; // -1 to 1 inside the window
-  if (Math.abs(mistimed) > 1 || Math.abs(dy) >= c.reachY || Math.abs(dx) > c.reachX) return null;
+  const reach = dx > 0 ? c.reachEnd : c.reachHands;
+  if (Math.abs(mistimed) > 1 || Math.abs(dy) >= c.reachY || Math.abs(dx) > reach) return null;
 
   const normal = Math.asin(dy / c.reachY);
   const timing = 1 - c.timingPenalty * mistimed ** 2;
   const pull = bats === 'left' ? -1 : 1; // early swings go left for a righty
-  const barrel = 1 - c.barrelPenalty * (dx / c.reachX) ** 2;
+  const barrel = 1 - c.barrelPenalty * (dx / reach) ** 2;
   return {
     exitVelocityMph: c.maxExitMph * Math.sqrt(Math.cos(normal)) * timing * barrel,
     launchAngleDeg: c.baseLaunchDeg + (c.launchPerNormal * normal) / DEG,
@@ -51,9 +53,10 @@ export function timingOffsets(dt, rng, level = CONFIG.difficulty.hard) {
   };
 }
 
-export function aimOffsets(cursor, ballPos) {
-  return {
-    dy: (ballPos.y - cursor.y) * CONFIG.aimForgiveness,
-    dx: (ballPos.x - cursor.x) * CONFIG.aimForgiveness,
-  };
+// cursor: where the player put the sweet spot.
+export function aimOffsets(cursor, ballPos, bats = 'right') {
+  const { along, up } = batAxes(batLean(cursor, bats), bats);
+  const x = (ballPos.x - cursor.x) * CONFIG.aimForgiveness;
+  const y = (ballPos.y - cursor.y) * CONFIG.aimForgiveness;
+  return { dy: x * up.x + y * up.y, dx: x * along.x + y * along.y };
 }

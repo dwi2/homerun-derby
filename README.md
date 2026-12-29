@@ -25,7 +25,7 @@ You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is f
 | M | Sound on or off |
 
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
-- **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it.
+- **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches.
 - **Early or late:** early swings pull the ball, late swings go the other way.
 - **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. Best scores are kept for each mode and difficulty.
 - **Units:** mph and feet if your browser's language is set to a US one (such as `en-US`), otherwise km/h and metres.
@@ -52,7 +52,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 
 | Files | Job |
 |---|---|
-| `aero`, `contact`, `field`, `pitching`, `game` | The rules, as plain functions |
+| `aero`, `bat`, `contact`, `field`, `pitching`, `game` | The rules, as plain functions |
 | `physics` | Rapier: the ball, ground, wall and stands |
 | `clock`, `session` | Time and the flow of a round |
 | `stadium`, `crowd`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
