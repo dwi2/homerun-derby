@@ -5,9 +5,9 @@ export function isSwingEvent(event) {
   return event.code === 'Space' && !event.repeat;
 }
 
-export function createInput(target, { onSwing, onPause, onMute, onMove }) {
-  let clientX = 0;
-  let clientY = 0;
+// start: where the pointer counts as being until it first moves.
+export function createInput(target, { onSwing, onPause, onMute, onMove }, start) {
+  let { x: clientX, y: clientY } = start;
 
   function track(event) {
     clientX = event.clientX;

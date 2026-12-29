@@ -6,9 +6,9 @@ import { applyResult, createRound } from './game.js';
 import { choosePitch, solveRelease } from './pitching.js';
 
 // Which way a swing missed the ball, ignoring its timing.
-function whereMissed({ dy, dx }) {
+function whereMissed({ dy, dx }, bats) {
   const { reachX, reachY } = CONFIG.contact;
-  if (Math.abs(dx) > reachX) return 'wide';
+  if (Math.abs(dx) > reachX) return dx > 0 === (bats === 'right') ? 'end' : 'hands';
   if (Math.abs(dy) >= reachY) return dy > 0 ? 'under' : 'over';
   return null;
 }
@@ -140,7 +140,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
         contactAt: hit ? arrivalTime : simTime + timing.swing,
         hit,
         mistimed: Math.abs(dt) <= level.window ? null : dt < 0 ? 'early' : 'late',
-        missed: hit ? null : whereMissed(offsets),
+        missed: hit ? null : whereMissed(offsets, bats),
         // Where the sweet spot goes, for drawing the swing.
         batAt: { x: pitch.target.x - offsets.dx, y: pitch.target.y - offsets.dy },
       };

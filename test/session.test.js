@@ -130,8 +130,8 @@ test('the round uses the chosen batting side', () => {
 });
 
 test('a well-timed miss says where the bat went', () => {
-  const missAt = (dx, dy) => {
-    const session = newSession(5, 'aim');
+  const missAt = (dx, dy, bats = 'right') => {
+    const session = createSession({ physics, mode: 'aim', difficulty: 'hard', bats, rng: seeded(5) });
     runUntil(session, inPhase('pitch'));
     const { x, y } = session.pitch.target;
     playPitch(session, 0, { x: x + dx, y: y + dy });
@@ -139,6 +139,9 @@ test('a well-timed miss says where the bat went', () => {
   };
   assert.equal(missAt(0, -0.3), 'under');
   assert.equal(missAt(0, 0.3), 'over');
-  assert.equal(missAt(0.7, 0), 'wide');
+  // A righty's bat points toward +x, so a bat too far that way meets the ball by the hands.
+  assert.equal(missAt(0.7, 0), 'hands');
+  assert.equal(missAt(-0.7, 0), 'end');
+  assert.equal(missAt(0.7, 0, 'left'), 'end');
   assert.equal(missAt(0, -0.06), null);
 });

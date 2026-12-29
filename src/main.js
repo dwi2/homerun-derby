@@ -153,9 +153,18 @@ async function start() {
     onMove: (x, y) => Object.assign(mouse, { x, y }),
     onPause: () => setPaused(!clock.paused),
     onMute: () => hud.showMuted(audio.toggleMute()),
-  });
-  window.addEventListener('blur', () => setPaused(true));
-  document.addEventListener('visibilitychange', () => document.hidden && setPaused(true));
+  }, mouse);
+  // Leaving the page pauses the round and silences the crowd, even on the menus.
+  const leave = () => {
+    setPaused(true);
+    audio.pause(true);
+  };
+  const comeBack = () => {
+    if (!clock.paused) audio.pause(false);
+  };
+  window.addEventListener('blur', leave);
+  window.addEventListener('focus', comeBack);
+  document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
   window.addEventListener('resize', resize);
 
   resize();

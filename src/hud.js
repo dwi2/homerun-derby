@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing' };
 const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
 const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', wide: 'Off the end of the bat' };
+const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', end: 'Off the end of the bat', hands: 'In on the hands' };
 const feet = (ft) => `${Math.round(ft)} ft`;
 
 // getBest(mode, difficulty) -> {homers, longestFt}
