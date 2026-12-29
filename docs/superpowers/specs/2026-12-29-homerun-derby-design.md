@@ -20,7 +20,7 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 - Track homers, longest and total distance. Best score per mode in `localStorage`. Mode can change only between rounds.
 - Right-handed batter; night game under lights; fence 330 ft at the lines, 400 ft at centre, 3 m high.
 - Sounds (bat crack, crowd) synthesized with Web Audio; `M` mutes.
-- Libraries copied into `vendor/`, so it works offline with no install or build.
+- Libraries copied into `vendor/`, so it works offline with no build step. The only npm package is `http-server`, for development.
 - `git init` the folder, with commits per milestone.
 
 **Not included:** touch, multiplayer, online leaderboards, real teams/players, fielders, wind UI, left-handed batter.
@@ -77,7 +77,7 @@ A quick numeric simulation of these rules (before Rapier) gave about 390 ft at 1
 ```
 index.html            page, HUD markup, import map for three
 style.css             HUD, title and summary screens
-package.json          "type": "module"; scripts: start, test (no dependencies)
+package.json          "type": "module"; scripts: start, test; http-server for development
 README.md             how to run, controls, where to tinker
 vendor/               three 0.188.0 (module + core), rapier3d-compat 0.21.0, licences
 src/config.js         every tunable number in one place
@@ -119,7 +119,7 @@ test/*.test.js        Node's built-in test runner
 - Rounds end at exactly 10 outs; taken pitches cost nothing.
 - Simulated Timing-mode homer rate: 40-60% at 10 ms error, under 25% at 50 ms.
 
-**In the browser:** run `npm start` (wraps `python3 -m http.server 8000 --bind 127.0.0.1`), open `http://localhost:8000`, then:
+**In the browser:** run `npm install` once, then `npm start` (runs the `http-server` package on 127.0.0.1:8000 with caching off), open `http://localhost:8000`, then:
 - play a full round in each mode, checking that the bat visibly meets the ball and the camera keeps it in frame;
 - reload to confirm best scores persist; check pause, mute and window resize;
 - confirm no console errors and a steady 60 fps on this machine.

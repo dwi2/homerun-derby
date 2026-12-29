@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- No front-end framework, build step or npm dependencies. Libraries live in `vendor/`; nothing loads from a CDN at runtime.
+- No front-end framework, build step or runtime npm dependencies. `http-server` is the only dev dependency; Python is not used. Libraries live in `vendor/`; nothing loads from a CDN at runtime.
 - Metres, seconds, radians internally, except names ending in `Mph`, `Deg`, `Rpm`, `Ft`. Home plate is the origin; `-z` centre field, `+x` right field, `+y` up. Vectors are plain `{x, y, z}`.
 - Physics step is 1/240 s. Tunable numbers live only in `src/config.js`.
 - `config, aero, field, contact, pitching, game, clock, session` import neither three nor DOM APIs. Randomness comes in as `rng: () => number` in [0, 1).
@@ -43,7 +43,7 @@ Two files are added to the spec's list: `src/clock.js` (fixed step, click timing
 - `stepFlight({pos, vel, spin}, dt) -> {pos, vel, spin}`: velocity first, then position.
 - `simulateFlight(state) -> {pos, time, distanceFt}`: runs to field level, 15 s at most.
 
-- [ ] **Step 1: Vendor the libraries.** `npm pack` both pinned versions in the scratchpad, extract, and copy the files listed. Take Rapier's licence from its GitHub repo if the package has none. `package.json`: `"type": "module"`, `"private": true`, scripts `start` = `python3 -m http.server 8000 --bind 127.0.0.1` and `test` = `node --test`.
+- [ ] **Step 1: Vendor the libraries.** `npm pack` both pinned versions in the scratchpad, extract, and copy the files listed. Take Rapier's licence from its GitHub repo if the package has none. `package.json`: `"type": "module"`, `"private": true`, scripts `start` = `http-server . -a 127.0.0.1 -p 8000 -c-1` and `test` = `node --test`.
 - [ ] **Step 2: Write failing tests**
 
 ```js

@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "start": "http-server . -a 127.0.0.1 -p 8000 -c-1",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
   }
 }
