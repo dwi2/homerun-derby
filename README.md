@@ -21,7 +21,7 @@ You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is f
 |---|---|
 | Click or Space | Swing |
 | Mouse | Place the bat (Aim + timing) |
-| Esc | Pause |
+| Esc | Pause, resume or restart the round |
 | M | Sound on or off |
 
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.

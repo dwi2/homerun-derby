@@ -40,6 +40,13 @@ export function createHud(root, getBest, units) {
       });
     },
 
+    onRestart(fn) {
+      el('restart').addEventListener('click', () => {
+        el('restart').blur();
+        fn();
+      });
+    },
+
     showTitle() {
       showBest();
       el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;

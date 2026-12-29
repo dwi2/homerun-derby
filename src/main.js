@@ -139,7 +139,7 @@ async function start() {
     requestAnimationFrame(frame);
   }
 
-  hud.onStart(({ mode, difficulty, bats }) => {
+  function startRound({ mode, difficulty, bats }) {
     clock = createClock();
     session = createSession({ physics, mode, difficulty, bats, rng: Math.random });
     hud.startRound(session.round);
@@ -148,6 +148,14 @@ async function start() {
     audio.unlock();
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };
+  }
+
+  hud.onStart(startRound);
+  // Same settings, fresh round. The unfinished one doesn't count toward best scores.
+  hud.onRestart(() => {
+    hud.showPause(false);
+    rig.snapHome();
+    startRound({ mode: session.round.mode, difficulty: session.round.difficulty, bats: session.bats });
   });
   hud.onResume(() => setPaused(false));
   createInput(window, {

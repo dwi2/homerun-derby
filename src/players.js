@@ -226,7 +226,7 @@ export function createPlayers(scene) {
 
   function updatePitcher(session, time) {
     let t = 0;
-    if (session) {
+    if (session?.phase) {
       const releasedAt = session.releaseTime;
       t = RELEASE_KEY + (time - releasedAt);
     }
