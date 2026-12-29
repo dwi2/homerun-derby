@@ -39,8 +39,8 @@ test('a perfect hit launches up and out toward centre', () => {
 
 test('aiming under the ball gives a positive offset', () => {
   const { dy, dx } = aimOffsets({ x: 0, y: 1.05 }, { x: 0.1, y: 1.11, z: 0 });
-  assert.ok(Math.abs(dy - 0.03) < 1e-9);
-  assert.ok(Math.abs(dx - 0.05) < 1e-9);
+  assert.ok(Math.abs(dy - 0.06 * CONFIG.aimForgiveness) < 1e-9);
+  assert.ok(Math.abs(dx - 0.1 * CONFIG.aimForgiveness) < 1e-9);
 });
 
 function homerRate(timingSd, level = CONFIG.difficulty.hard) {

@@ -63,8 +63,8 @@ export const CONFIG = {
   },
   // Timing mode picks the bat height for you, less accurately when mistimed.
   autoAim: { dy: 0.03, dySd: 0.006, dySdMistimed: 0.0225, dxSd: 0.034 },
-  // Aim mode: 0.5 halves your aiming error. Lower is more forgiving.
-  aimForgiveness: 0.5,
+  // Aim mode: your aiming error is multiplied by this. Lower is more forgiving.
+  aimForgiveness: 0.35,
 
   release: { x: -0.5, y: 1.8, z: -16.8 },
   pitches: {

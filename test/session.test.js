@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { CONFIG } from '../src/config.js';
 import { createPhysics } from '../src/physics.js';
 import { createSession } from '../src/session.js';
 import { seeded } from './helpers.js';
@@ -134,16 +135,18 @@ test('a well-timed miss says where the bat went', () => {
     const session = createSession({ physics, mode: 'aim', difficulty: 'hard', bats, rng: seeded(5) });
     runUntil(session, inPhase('pitch'));
     const { x, y } = session.pitch.target;
-    playPitch(session, 0, { x: x + dx, y: y + dy });
+    // Offsets are after forgiveness, so tuning it doesn't change what counts as a miss.
+    const f = CONFIG.aimForgiveness;
+    playPitch(session, 0, { x: x + dx / f, y: y + dy / f });
     return session.swingInfo.missed;
   };
-  assert.equal(missAt(0, -0.3), 'under');
-  assert.equal(missAt(0, 0.3), 'over');
+  assert.equal(missAt(0, -0.15), 'under');
+  assert.equal(missAt(0, 0.15), 'over');
   // A righty's bat points toward +x, so a bat too far that way meets the ball by the hands.
-  assert.equal(missAt(0.7, 0), 'hands');
-  assert.equal(missAt(-0.7, 0), 'end');
-  assert.equal(missAt(0.7, 0, 'left'), 'end');
-  assert.equal(missAt(0, -0.06), null);
+  assert.equal(missAt(0.35, 0), 'hands');
+  assert.equal(missAt(-0.35, 0), 'end');
+  assert.equal(missAt(0.35, 0, 'left'), 'end');
+  assert.equal(missAt(0, -0.03), null);
 });
 
 test('after a miss in Aim mode, the bat and ball positions can be compared', () => {
