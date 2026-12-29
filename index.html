@@ -35,9 +35,15 @@
     <fieldset id="modes">
       <legend>Batting</legend>
       <label><input type="radio" name="mode" value="timing" checked>
-        <span><b>Timing</b> Click just before the ball reaches the plate. <i id="best-timing"></i></span></label>
+        <span><b>Timing</b> Click just before the ball reaches the plate.</span></label>
       <label><input type="radio" name="mode" value="aim" disabled>
-        <span><b>Aim + timing</b> Coming next. <i id="best-aim"></i></span></label>
+        <span><b>Aim + timing</b> Coming next.</span></label>
+    </fieldset>
+    <fieldset id="levels">
+      <legend>Difficulty</legend>
+      <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
+      <label><input type="radio" name="difficulty" value="normal" checked><span>Normal</span></label>
+      <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
     </fieldset>
     <button id="start" type="button">Play ball</button>
     <p class="keys">Click or Space swings. Esc pauses.</p>

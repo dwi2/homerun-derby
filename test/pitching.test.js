@@ -46,3 +46,9 @@ test('Timing pitches are strikes; Aim mixes three pitch types', () => {
   }
   assert.deepEqual([...types].sort(), ['curve', 'fastball', 'slider']);
 });
+
+test('easier levels throw slower pitches', () => {
+  const speed = (level) => choosePitch('timing', seeded(9), level).speedMph;
+  const { easy, normal, hard } = CONFIG.difficulty;
+  assert.ok(speed(easy) < speed(normal) && speed(normal) < speed(hard));
+});

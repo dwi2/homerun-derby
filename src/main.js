@@ -44,7 +44,6 @@ async function start() {
   let clock = createClock();
   let session = null;
   let lastFrame = performance.now();
-  const bests = { timing: { homers: 0, longestFt: 0 }, aim: { homers: 0, longestFt: 0 } };
   const playing = () => session !== null && session.phase !== 'over';
 
   function resize() {
@@ -67,9 +66,9 @@ async function start() {
     if (event.type === 'homer') stadium.celebrate();
     if (event.type === 'result') {
       hud.update(session.round);
-      hud.showResult(event.result, session.swingInfo?.dt ?? null);
+      hud.showResult(event.result, session.swingInfo?.mistimed ?? null);
     }
-    if (event.type === 'roundOver') hud.showSummary(event.round, false, bests);
+    if (event.type === 'roundOver') hud.showSummary(event.round, false);
   }
 
   function drawBall(alpha) {
@@ -102,10 +101,10 @@ async function start() {
     requestAnimationFrame(frame);
   }
 
-  hud.onStart((mode) => {
+  hud.onStart((mode, difficulty) => {
     clock = createClock();
-    session = createSession({ physics, mode, rng: Math.random });
-    hud.startRound(session.round, bests[mode]);
+    session = createSession({ physics, mode, difficulty, rng: Math.random });
+    hud.startRound(session.round, { homers: 0, longestFt: 0 });
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };
   });
@@ -121,6 +120,6 @@ async function start() {
   window.addEventListener('resize', resize);
 
   resize();
-  hud.showTitle(bests);
+  hud.showTitle();
   requestAnimationFrame(frame);
 }

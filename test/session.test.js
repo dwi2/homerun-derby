@@ -7,8 +7,8 @@ import { seeded } from './helpers.js';
 const physics = await createPhysics();
 const LEAD = 0.15;
 
-const newSession = (seed = 1, mode = 'timing') =>
-  createSession({ physics, mode, rng: seeded(seed) });
+const newSession = (seed = 1, mode = 'timing', difficulty = 'hard') =>
+  createSession({ physics, mode, difficulty, rng: seeded(seed) });
 
 function runUntil(session, done, maxSeconds = 30) {
   const events = [];
@@ -112,4 +112,13 @@ test('ten late swings end the round, and then nothing moves', () => {
   const { time } = session;
   assert.deepEqual(session.tick(), []);
   assert.equal(session.time, time);
+});
+
+test('the round plays at the chosen difficulty', () => {
+  const easy = newSession(1, 'timing', 'easy');
+  assert.equal(easy.round.difficulty, 'easy');
+  assert.ok(find(playPitch(easy, 0.1), 'contact'));
+  const hard = newSession(1, 'timing', 'hard');
+  assert.equal(find(playPitch(hard, 0.1), 'contact'), undefined);
+  assert.equal(hard.swingInfo.mistimed, 'late');
 });

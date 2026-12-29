@@ -2,27 +2,22 @@ import { CONFIG } from './config.js';
 
 const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing' };
 const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
+const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const feet = (ft) => `${Math.round(ft)} ft`;
 
 export function createHud(root) {
   const el = (id) => root.getElementById(id);
   let best = { homers: 0, longestFt: 0 };
 
-  function showBests(bests) {
-    for (const mode of ['timing', 'aim']) {
-      const { homers, longestFt } = bests[mode];
-      el(`best-${mode}`).textContent = homers ? `Best: ${homers} homers, longest ${feet(longestFt)}` : '';
-    }
-  }
+  const chosen = (name) => root.querySelector(`input[name="${name}"]:checked`).value;
 
   return {
     onStart(fn) {
       el('start').addEventListener('click', () => {
-        const mode = root.querySelector('input[name="mode"]:checked').value;
         el('start').blur();
         el('menu').hidden = true;
         el('hud').hidden = false;
-        fn(mode);
+        fn(chosen('mode'), chosen('difficulty'));
       });
     },
 
@@ -33,15 +28,14 @@ export function createHud(root) {
       });
     },
 
-    showTitle(bests) {
-      showBests(bests);
+    showTitle() {
       el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;
       el('menu').hidden = false;
     },
 
     startRound(round, modeBest) {
       best = modeBest;
-      el('mode-label').textContent = MODE_TEXT[round.mode];
+      el('mode-label').textContent = `${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
       this.update(round);
       this.clearPitch();
     },
@@ -66,19 +60,16 @@ export function createHud(root) {
       el('readout').hidden = false;
     },
 
-    // timingError: seconds late (negative is early), or null without a swing.
-    showResult(result, timingError) {
+    // mistimed: 'early', 'late' or null.
+    showResult(result, mistimed) {
       let text = RESULT_TEXT[result.kind];
-      if (result.kind === 'miss' && Math.abs(timingError) > CONFIG.contact.window) {
-        text = timingError < 0 ? 'Too early' : 'Too late';
-      }
+      if (result.kind === 'miss' && mistimed) text = `Too ${mistimed}`;
       el('result').textContent = text;
       el('result').className = result.kind;
       if (result.distanceFt !== undefined) el('distance').textContent = feet(result.distanceFt);
     },
 
-    showSummary(round, isBest, bests) {
-      showBests(bests);
+    showSummary(round, isBest) {
       el('hud').hidden = true;
       el('menu-title').textContent = `${round.homers} ${round.homers === 1 ? 'homer' : 'homers'}`;
       const longest = round.homers

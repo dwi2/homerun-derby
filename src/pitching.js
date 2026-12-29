@@ -3,14 +3,14 @@ import { stepFlight } from './aero.js';
 
 const between = (min, max, rng) => min + (max - min) * rng();
 
-export function choosePitch(mode, rng) {
+export function choosePitch(mode, rng, level = CONFIG.difficulty.hard) {
   const { speedMph, types, outside } = CONFIG.pitches[mode];
   const { halfWidth, bottom, top } = CONFIG.zone;
   const type = types[Math.floor(rng() * types.length)];
   const rpm = CONFIG.pitchSpin[type];
   return {
     type,
-    speedMph: between(speedMph[0], speedMph[1], rng),
+    speedMph: between(speedMph[0], speedMph[1], rng) * level.pitchSpeed,
     spin: { x: rpm.x * RPM, y: rpm.y * RPM, z: rpm.z * RPM },
     target: {
       x: between(-halfWidth - outside, halfWidth + outside, rng),

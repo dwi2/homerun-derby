@@ -25,6 +25,9 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 
 **Not included:** touch, multiplayer, online leaderboards, real teams/players, fielders, wind UI, left-handed batter.
 
+**Added after the first playtest (you)**
+- Three difficulty levels in both batting modes: Easy, Normal (default) and Hard. Hard is the original tuning; the contact table below uses its 90 ms window. Levels change the timing window, pitch speed and Timing-mode luck. Best scores are kept per mode and level.
+
 ## Approaches considered
 
 | | Trade-off |

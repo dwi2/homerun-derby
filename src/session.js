@@ -7,12 +7,13 @@ import { choosePitch, solveRelease } from './pitching.js';
 
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
-export function createSession({ physics, mode, rng }) {
+export function createSession({ physics, mode, difficulty, rng }) {
+  const level = CONFIG.difficulty[difficulty];
   const { timing } = CONFIG;
   let ticks = 0;
   let phase = null;
   let phaseStart = 0;
-  let round = createRound(mode);
+  let round = createRound(mode, difficulty);
   let pitch = null;
   let release = null;
   let arrivalTime = 0;
@@ -31,7 +32,7 @@ export function createSession({ physics, mode, rng }) {
   }
 
   function startWindup() {
-    pitch = choosePitch(mode, rng);
+    pitch = choosePitch(mode, rng, level);
     release = solveRelease(pitch);
     arrivalTime = now() + timing.windup + release.time;
     swingInfo = null;
@@ -122,13 +123,13 @@ export function createSession({ physics, mode, rng }) {
     swing(simTime, cursor) {
       if (phase !== 'pitch' || swingInfo) return false;
       const dt = simTime + timing.swing - arrivalTime;
-      const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target) : timingOffsets(dt, rng);
-      const hit = resolveContact({ dt, ...offsets });
+      const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target) : timingOffsets(dt, rng, level);
+      const hit = resolveContact({ dt, ...offsets }, level);
       swingInfo = {
         start: simTime,
         contactAt: hit ? arrivalTime : simTime + timing.swing,
         hit,
-        dt,
+        mistimed: Math.abs(dt) <= level.window ? null : dt < 0 ? 'early' : 'late',
         // Where the sweet spot goes, for drawing the swing.
         batAt: { x: pitch.target.x - offsets.dx, y: pitch.target.y - offsets.dy },
       };

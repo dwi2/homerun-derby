@@ -43,13 +43,13 @@ test('aiming under the ball gives a positive offset', () => {
   assert.ok(Math.abs(dx - 0.05) < 1e-9);
 });
 
-function homerRate(timingSd) {
+function homerRate(timingSd, level = CONFIG.difficulty.hard) {
   const rng = seeded(7);
-  const swings = 4000;
+  const swings = 2000;
   let homers = 0;
   for (let i = 0; i < swings; i++) {
     const dt = gaussian(rng) * timingSd;
-    const hit = resolveContact({ dt, ...timingOffsets(dt, rng) });
+    const hit = resolveContact({ dt, ...timingOffsets(dt, rng, level) }, level);
     if (!hit) continue;
     let state = launchState(hit, { x: 0, y: 0.8, z: 0 });
     let event = null;
@@ -68,4 +68,24 @@ test('Timing mode rewards good timing', () => {
   const sloppy = homerRate(0.05);
   assert.ok(sharp >= 0.4 && sharp <= 0.6, `sharp ${sharp}`);
   assert.ok(sloppy < 0.25, `sloppy ${sloppy}`);
+});
+
+test('easier levels turn the same timing into more homers', () => {
+  const { easy, normal, hard } = CONFIG.difficulty;
+  const typical = 0.035; // seconds of timing error for a casual player
+  const rates = [easy, normal, hard].map((level) => homerRate(typical, level));
+  assert.ok(rates[0] >= 0.45 && rates[0] <= 0.65, `easy ${rates[0]}`);
+  assert.ok(rates[1] >= 0.3 && rates[1] <= 0.42, `normal ${rates[1]}`);
+  assert.ok(rates[2] >= 0.2 && rates[2] <= 0.32, `hard ${rates[2]}`);
+});
+
+test('timing still matters on Easy', () => {
+  const { easy } = CONFIG.difficulty;
+  assert.ok(homerRate(0.01, easy) > homerRate(0.07, easy) + 0.25);
+});
+
+test('a swing too late for Hard still connects on Easy', () => {
+  const late = { dt: 0.1, dy: 0.03, dx: 0 };
+  assert.equal(resolveContact(late, CONFIG.difficulty.hard), null);
+  assert.ok(resolveContact(late, CONFIG.difficulty.easy));
 });

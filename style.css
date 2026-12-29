@@ -38,7 +38,9 @@ label { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); 
 label:has(:checked) { border-color: var(--accent); }
 label:has(:disabled) { opacity: .5; cursor: default; }
 label b { display: block; font-size: 20px; }
-label i { display: block; font-style: normal; color: var(--accent); }
+#levels { grid-template-columns: repeat(3, 1fr); }
+#levels legend { grid-column: 1 / -1; }
+#levels label { justify-content: center; }
 input { accent-color: var(--accent); }
 button { margin-top: 24px; width: 100%; padding: 14px; border: 0; border-radius: 4px; background: var(--accent); color: #1c1a10; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
 button:hover { background: #ffd970; }

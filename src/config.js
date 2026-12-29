@@ -30,9 +30,17 @@ export const CONFIG = {
   bounce: { ball: 0.5, rollingDamping: 0.6 },
   zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
 
+  // window: seconds early or late before you miss. Also stretches the sweet spot in time.
+  // pitchSpeed: multiplies every pitch's speed.
+  // scatter: how much luck there is in Timing mode's bat height. 0 is none.
+  difficulty: {
+    easy: { window: 0.14, pitchSpeed: 0.85, scatter: 0.6 },
+    normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85 },
+    hard: { window: 0.09, pitchSpeed: 1, scatter: 1 },
+  },
+
   contact: {
     maxExitMph: 112,
-    window: 0.09, // seconds early or late before you miss
     reachY: 0.0696, // ball radius + bat radius
     reachX: 0.25, // half the useful barrel length
     timingPenalty: 0.5, // exit velocity lost at the edge of the window
@@ -43,7 +51,7 @@ export const CONFIG = {
     spin: { base: 600, perMetre: 55000, min: -2000, max: 3200 },
   },
   // Timing mode picks the bat height for you, less accurately when mistimed.
-  autoAim: { dy: 0.03, dySd: 0.006, dySdPerSecond: 0.25, dxSd: 0.04 },
+  autoAim: { dy: 0.03, dySd: 0.006, dySdMistimed: 0.0225, dxSd: 0.04 },
   // Aim mode: 0.5 halves your aiming error. Lower is more forgiving.
   aimForgiveness: 0.5,
 
