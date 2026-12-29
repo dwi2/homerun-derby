@@ -36,7 +36,7 @@ export function createAim(scene, camera) {
   add(cursor, new THREE.ShapeGeometry(outline), overlay('#ffc93c', 0.55));
   add(cursor, new THREE.CircleGeometry(0.016, 20), overlay('#ffffff', 0.95)).renderOrder = 11;
 
-  // Where the ball crossed, shown after a miss.
+  // Where the ball crossed, shown after a miss or a pitch let go.
   const crossed = new THREE.Group();
   group.add(crossed);
   add(crossed, new THREE.CircleGeometry(CONFIG.ball.radius, 28), overlay('#ffffff', 1)).renderOrder = 12;

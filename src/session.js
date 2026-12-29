@@ -97,11 +97,12 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
     }
   }
 
-  // After an Aim mode miss: where the sweet spot was, and where the ball crossed.
-  function missReview() {
-    if (!swingInfo?.cursor || swingInfo.hit) return null;
-    if (now() < Math.max(arrivalTime, swingInfo.contactAt)) return null;
-    return { bat: swingInfo.cursor, ball: { x: pitch.target.x, y: pitch.target.y } };
+  // Where the ball crossed the plate, after an Aim mode miss (with where the
+  // sweet spot was) or a pitch let go (bat is null).
+  function pitchReview() {
+    if (!pitch || now() < Math.max(arrivalTime, swingInfo?.contactAt ?? 0)) return null;
+    if (swingInfo && (swingInfo.hit || !swingInfo.cursor)) return null;
+    return { bat: swingInfo?.cursor ?? null, ball: { x: pitch.target.x, y: pitch.target.y } };
   }
 
   return {
@@ -126,7 +127,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
         tickFlight();
       } else if (phase === 'result') {
         moveBall();
-        const pause = missReview() ? timing.missReview : timing.result[round.last.kind];
+        const pause = pitchReview()?.bat ? timing.missReview : timing.result[round.last.kind];
         if (now() - phaseStart >= pause) {
           if (round.over) {
             enter('over');
@@ -172,7 +173,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
     get releaseTime() { return arrivalTime - (release?.time ?? 0); },
     get arrivalTime() { return arrivalTime; },
     get swingInfo() { return swingInfo; },
-    get missReview() { return missReview(); },
+    get pitchReview() { return pitchReview(); },
     get ballPos() { return ballPos; },
     get prevBallPos() { return prevBallPos; },
   };

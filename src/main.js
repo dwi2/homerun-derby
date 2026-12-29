@@ -129,7 +129,7 @@ async function start() {
       if (session?.phase === 'flight') effects.trail(ball.position);
       const batting = playing() && ['windup', 'pitch'].includes(session.phase);
       const aiming = batting && session.round.mode === 'aim';
-      const review = playing() ? session.missReview : null;
+      const review = playing() ? session.pitchReview : null;
       // Once you swing, the bat stays where you swung it.
       const bat = review?.bat ?? (aiming ? session.swingInfo?.cursor ?? aim.cursorAt(mouse.x, mouse.y) : null);
       aim.update({ showZone: batting || Boolean(review), bat, ball: review?.ball }, bats);

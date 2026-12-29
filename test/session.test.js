@@ -157,25 +157,35 @@ test('after a miss in Aim mode, the bat and ball positions can be compared', () 
   const clickAt = session.arrivalTime - LEAD;
   runUntil(session, (s) => s.time >= clickAt);
   session.swing(clickAt, cursor);
-  assert.equal(session.missReview, null, 'not before the ball arrives');
+  assert.equal(session.pitchReview, null, 'not before the ball arrives');
   runUntil(session, inPhase('result'));
-  assert.deepEqual(session.missReview, { bat: cursor, ball: { x, y } });
+  assert.deepEqual(session.pitchReview, { bat: cursor, ball: { x, y } });
   runUntil(session, inPhase('windup'));
-  assert.equal(session.missReview, null, 'gone for the next pitch');
+  assert.equal(session.pitchReview, null, 'gone for the next pitch');
 });
 
-test('there is nothing to compare after a hit, a take or a Timing miss', () => {
+test('there is nothing to compare after a hit or a Timing miss', () => {
   const hit = newSession(5, 'aim');
   runUntil(hit, inPhase('pitch'));
   const { x, y } = hit.pitch.target;
   playPitch(hit, 0, { x, y: y - 0.06 });
-  assert.equal(hit.missReview, null);
-
-  const take = newSession(5, 'aim');
-  runUntil(take, inPhase('result'));
-  assert.equal(take.missReview, null);
+  assert.equal(hit.pitchReview, null);
 
   const timing = newSession(5, 'timing');
   playPitch(timing, 0.12);
-  assert.equal(timing.missReview, null);
+  assert.equal(timing.pitchReview, null);
 });
+
+for (const mode of ['aim', 'timing']) {
+  test(`letting a pitch go in ${mode} mode shows where it crossed`, () => {
+    const session = newSession(5, mode);
+    runUntil(session, inPhase('pitch'));
+    assert.equal(session.pitchReview, null, 'not before the ball arrives');
+    runUntil(session, inPhase('result'));
+    const { x, y } = session.pitch.target;
+    assert.equal(session.round.last.kind, 'take');
+    assert.deepEqual(session.pitchReview, { bat: null, ball: { x, y } });
+    runUntil(session, inPhase('windup'));
+    assert.equal(session.pitchReview, null, 'gone for the next pitch');
+  });
+}
