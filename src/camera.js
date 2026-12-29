@@ -19,10 +19,10 @@ export function createCameraRig(camera) {
   return {
     snapHome,
 
-    update(session, ballPos, dt) {
+    update(session, ballPos, dt, bats) {
       const chasing =
-        session.phase === 'flight' ||
-        ((session.phase === 'result' || session.phase === 'over') && session.swingInfo?.hit);
+        session?.phase === 'flight' ||
+        ((session?.phase === 'result' || session?.phase === 'over') && session.swingInfo?.hit);
       let fov = PLATE.fov;
       let speed = 5;
       if (chasing) {
@@ -33,6 +33,7 @@ export function createCameraRig(camera) {
         speed = 2.6;
       } else {
         wantPos.copy(PLATE.pos);
+        if (bats === 'left') wantPos.x *= -1; // keep the batter from blocking the view
         wantLook.copy(PLATE.look);
       }
       camera.position.lerp(wantPos, 1 - Math.exp(-speed * dt));

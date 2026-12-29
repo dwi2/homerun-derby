@@ -7,19 +7,20 @@ function gaussian(rng) {
 }
 
 // dt: seconds late (negative is early). dy: how far the bat is under the ball.
-// dx: distance from the sweet spot. Returns null for a miss.
-export function resolveContact({ dt, dy, dx }, level = CONFIG.difficulty.hard) {
+// dx: distance from the sweet spot. bats: 'right' or 'left'. Returns null for a miss.
+export function resolveContact({ dt, dy, dx, bats = 'right' }, level = CONFIG.difficulty.hard) {
   const c = CONFIG.contact;
   const mistimed = dt / level.window; // -1 to 1 inside the window
   if (Math.abs(mistimed) > 1 || Math.abs(dy) >= c.reachY || Math.abs(dx) > c.reachX) return null;
 
   const normal = Math.asin(dy / c.reachY);
   const timing = 1 - c.timingPenalty * mistimed ** 2;
+  const pull = bats === 'left' ? -1 : 1; // early swings go left for a righty
   const barrel = 1 - c.barrelPenalty * (dx / c.reachX) ** 2;
   return {
     exitVelocityMph: c.maxExitMph * Math.sqrt(Math.cos(normal)) * timing * barrel,
     launchAngleDeg: c.baseLaunchDeg + (c.launchPerNormal * normal) / DEG,
-    sprayDeg: mistimed * c.maxSprayDeg,
+    sprayDeg: pull * mistimed * c.maxSprayDeg,
     spinRpm: clamp(c.spin.base + c.spin.perMetre * dy, c.spin.min, c.spin.max),
   };
 }

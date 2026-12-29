@@ -8,14 +8,14 @@ const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 // ---- A jointed figure, posed by where its hips, chest, hands and feet are ----
 
-function createFigure(scene, { jersey, trousers, cap }) {
+function createFigure(parent, { jersey, trousers, cap }) {
   const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
   const skin = material('#b98262');
   const shirt = material(jersey);
   const legs = material(trousers);
   const dark = material(cap);
   const group = new THREE.Group();
-  scene.add(group);
+  parent.add(group);
 
   // Capsules one unit long, stretched between joints.
   const limb = (r1, r2, mat) => {
@@ -155,6 +155,7 @@ const PITCH_KEYS = [
 ];
 
 // ---- Batter ----
+// Posed as a right-hander. A left-hander is the same batter mirrored across the plate.
 
 const BAT_LENGTH = 0.86;
 const SWEET_SPOT = 0.66; // from the hands
@@ -172,11 +173,11 @@ const FINISH = {
   hands: v(-1.2, 1.55, -0.2), yaw: 215 * DEG, lift: 25 * DEG, footL: v(-0.95, 0, -0.42), footR: v(-0.95, 0.07, 0.4),
 };
 
-function contactPose(swing) {
+function contactPose(swing, side) {
   // An early swing meets the ball with the bat turned further round.
-  const yaw = (swing.hit ? -swing.hit.sprayDeg * 0.5 : 0) * DEG;
+  const yaw = (swing.hit ? -swing.hit.sprayDeg * side * 0.5 : 0) * DEG;
   const lift = -8 * DEG;
-  const sweetSpot = v(swing.batAt.x, swing.batAt.y, 0);
+  const sweetSpot = v(swing.batAt.x * side, swing.batAt.y, 0);
   return {
     hips: v(-0.97, 0.9, 0.04), chest: v(-0.95, 1.32, 0.08), turn: 55 * DEG, hipTurn: 65 * DEG,
     hands: sweetSpot.addScaledVector(batDirection(yaw, lift), -SWEET_SPOT),
@@ -184,19 +185,21 @@ function contactPose(swing) {
   };
 }
 
-function createBat(scene) {
+function createBat(parent) {
   const profile = [[0, 0], [0.026, 0], [0.026, 0.015], [0.013, 0.03], [0.013, 0.28], [0.03, 0.58], [0.034, 0.7], [0.034, 0.9], [0.025, 0.93], [0, 0.935]];
   const geometry = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y * (BAT_LENGTH / 0.86) - 0.1)), 20);
   const bat = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#d9a865', roughness: 0.45 }));
   bat.castShadow = true;
-  scene.add(bat);
+  parent.add(bat);
   return bat;
 }
 
 export function createPlayers(scene) {
   const posePitcher = createFigure(scene, { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b' });
-  const poseBatter = createFigure(scene, { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73' });
-  const bat = createBat(scene);
+  const batter = new THREE.Group();
+  scene.add(batter);
+  const poseBatter = createFigure(batter, { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73' });
+  const bat = createBat(batter);
   const plate = v(0, 1, 0);
   const pitcherHand = RELEASE.clone();
 
@@ -211,11 +214,13 @@ export function createPlayers(scene) {
     posePitcher({ ...pose, lookAt: plate });
   }
 
-  function updateBatter(session, time) {
+  function updateBatter(session, time, bats) {
+    const side = bats === 'left' ? -1 : 1;
+    batter.scale.x = side;
     const swing = session?.swingInfo;
     let pose = { ...LOAD };
     if (swing) {
-      const contact = contactPose(swing);
+      const contact = contactPose(swing, side);
       pose = blendKeys(
         [[swing.start, LOAD], [swing.contactAt, contact], [swing.contactAt + FOLLOW_THROUGH, FINISH]],
         time,
@@ -241,9 +246,9 @@ export function createPlayers(scene) {
 
   return {
     pitcherHand,
-    update(session, time) {
+    update(session, time, bats) {
       updatePitcher(session, time);
-      updateBatter(session, time);
+      updateBatter(session, time, bats);
     },
   };
 }

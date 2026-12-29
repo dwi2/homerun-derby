@@ -7,7 +7,7 @@ import { choosePitch, solveRelease } from './pitching.js';
 
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
-export function createSession({ physics, mode, difficulty, rng }) {
+export function createSession({ physics, mode, difficulty, bats = 'right', rng }) {
   const level = CONFIG.difficulty[difficulty];
   const { timing } = CONFIG;
   let ticks = 0;
@@ -88,6 +88,8 @@ export function createSession({ physics, mode, difficulty, rng }) {
   }
 
   return {
+    bats,
+
     tick() {
       if (phase === 'over') return [];
       events = [];
@@ -124,7 +126,7 @@ export function createSession({ physics, mode, difficulty, rng }) {
       if (phase !== 'pitch' || swingInfo) return false;
       const dt = simTime + timing.swing - arrivalTime;
       const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target) : timingOffsets(dt, rng, level);
-      const hit = resolveContact({ dt, ...offsets }, level);
+      const hit = resolveContact({ dt, bats, ...offsets }, level);
       swingInfo = {
         start: simTime,
         contactAt: hit ? arrivalTime : simTime + timing.swing,

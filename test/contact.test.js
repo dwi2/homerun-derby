@@ -89,3 +89,13 @@ test('a swing too late for Hard still connects on Easy', () => {
   assert.equal(resolveContact(late, CONFIG.difficulty.hard), null);
   assert.ok(resolveContact(late, CONFIG.difficulty.easy));
 });
+
+test('a left-handed batter pulls to right field, with the same power', () => {
+  const swing = { dt: -0.03, dy: 0.03, dx: 0 };
+  const right = resolveContact({ ...swing, bats: 'right' });
+  const left = resolveContact({ ...swing, bats: 'left' });
+  assert.ok(right.sprayDeg < 0);
+  assert.equal(left.sprayDeg, -right.sprayDeg);
+  assert.equal(left.exitVelocityMph, right.exitVelocityMph);
+  assert.equal(left.launchAngleDeg, right.launchAngleDeg);
+});

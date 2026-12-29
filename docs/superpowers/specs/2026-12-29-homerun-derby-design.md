@@ -18,15 +18,16 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 **Proposed by me (correct any of these)**
 - Round: 10 outs. Any swing that isn't a homer is an out, including fouls and misses. Taking a pitch is free.
 - Track homers, longest and total distance. Best score per mode in `localStorage`. Mode can change only between rounds.
-- Right-handed batter; night game under lights; fence 330 ft at the lines, 400 ft at centre, 3 m high.
+- Night game under lights; fence 330 ft at the lines, 400 ft at centre, 3 m high.
 - Sounds (bat crack, crowd) synthesized with Web Audio; `M` mutes.
 - Libraries copied into `vendor/`, so it works offline with no build step. The only npm package is `http-server`, for development.
 - `git init` the folder, with commits per milestone.
 
-**Not included:** touch, multiplayer, online leaderboards, real teams/players, fielders, wind UI, left-handed batter.
+**Not included:** touch, multiplayer, online leaderboards, real teams/players, fielders, wind UI.
 
 **Added after the first playtest (you)**
 - Three difficulty levels in both batting modes: Easy, Normal (default) and Hard. Hard is the original tuning; the contact table below uses its 90 ms window. Levels change the timing window, pitch speed and Timing-mode luck. Best scores are kept per mode and level.
+- The batter can hit left- or right-handed (default right). A left-hander is mirrored: early swings pull to right field. Best scores don't depend on the side.
 
 ## Approaches considered
 

@@ -17,9 +17,12 @@ export function createHud(root) {
         el('start').blur();
         el('menu').hidden = true;
         el('hud').hidden = false;
-        fn(chosen('mode'), chosen('difficulty'));
+        fn({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats') });
       });
     },
+
+    // The menu choice, so the batter can switch sides as you pick.
+    chosenBats: () => chosen('bats'),
 
     onResume(fn) {
       el('resume').addEventListener('click', () => {

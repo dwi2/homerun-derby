@@ -92,18 +92,19 @@ async function start() {
     }
     if (!clock.paused) {
       const { alpha } = clock;
-      players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0);
+      const bats = playing() ? session.bats : hud.chosenBats();
+      players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0, bats);
       drawBall(alpha);
-      if (session) rig.update(session, ball.position, dt);
+      rig.update(session, ball.position, dt, bats);
       stadium.update(dt);
     }
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
 
-  hud.onStart((mode, difficulty) => {
+  hud.onStart(({ mode, difficulty, bats }) => {
     clock = createClock();
-    session = createSession({ physics, mode, difficulty, rng: Math.random });
+    session = createSession({ physics, mode, difficulty, bats, rng: Math.random });
     hud.startRound(session.round, { homers: 0, longestFt: 0 });
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };

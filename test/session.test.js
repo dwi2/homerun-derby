@@ -122,3 +122,9 @@ test('the round plays at the chosen difficulty', () => {
   assert.equal(find(playPitch(hard, 0.1), 'contact'), undefined);
   assert.equal(hard.swingInfo.mistimed, 'late');
 });
+
+test('the round uses the chosen batting side', () => {
+  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', bats: 'left', rng: seeded(1) });
+  assert.equal(session.bats, 'left');
+  assert.ok(find(playPitch(session, -0.04), 'contact').hit.sprayDeg > 10);
+});
