@@ -11,8 +11,13 @@ export function createAudio() {
   let noise = null;
   let echo = null;
   let muted = false;
+  let paused = false; // the round is paused
+  let away = false; // the player is in another tab or window
   const LEVEL = 0.7;
   const MUSIC_LEVEL = 0.35;
+  // The music has its own context, so it can play while a paused round's sounds are frozen.
+  let musicCtx = null;
+  let musicMaster = null;
   let organ = null; // the finished tune, once someone has asked for it
   let musicOn = false;
   let playing = null; // {source, volume} while the music plays
@@ -34,6 +39,11 @@ export function createAudio() {
     master = ctx.createGain();
     master.gain.value = muted ? 0 : LEVEL;
     master.connect(ctx.destination);
+
+    musicCtx = new AudioContext();
+    musicMaster = musicCtx.createGain();
+    musicMaster.gain.value = master.gain.value;
+    musicMaster.connect(musicCtx.destination);
 
     noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const data = noise.getChannelData(0);
@@ -78,19 +88,25 @@ export function createAudio() {
     for (const [t, level] of points) gain.linearRampToValueAtTime(level, now + t);
   }
 
+  function runOrFreeze() {
+    if (!ctx) return;
+    paused || away ? ctx.suspend() : ctx.resume();
+    away ? musicCtx.suspend() : musicCtx.resume();
+  }
+
   async function startMusic() {
     if (musicOn) return;
     musicOn = true;
     try {
-      organ ??= renderOrgan(ctx.sampleRate);
+      organ ??= renderOrgan(musicCtx.sampleRate);
       const buffer = await organ;
       if (!musicOn || playing) return; // the round started, or another call got here first
-      const source = ctx.createBufferSource();
+      const source = musicCtx.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
-      const volume = ctx.createGain();
+      const volume = musicCtx.createGain();
       volume.gain.value = MUSIC_LEVEL;
-      source.connect(volume).connect(master);
+      source.connect(volume).connect(musicMaster);
       source.start();
       playing = { source, volume };
     } catch (error) {
@@ -103,7 +119,7 @@ export function createAudio() {
     if (!playing) return;
     const { source, volume } = playing;
     playing = null;
-    const now = ctx.currentTime;
+    const now = musicCtx.currentTime;
     volume.gain.setValueAtTime(MUSIC_LEVEL, now);
     volume.gain.linearRampToValueAtTime(0, now + 0.5);
     source.stop(now + 0.5);
@@ -118,7 +134,8 @@ export function createAudio() {
     unlock() {
       try {
         if (!ctx) start();
-        ctx.resume();
+        paused = away = false;
+        runOrFreeze();
       } catch (error) {
         console.warn('Playing without sound:', error);
         ctx = null;
@@ -166,13 +183,21 @@ export function createAudio() {
     // The organ on the menus. Asking for what is already happening does nothing.
     music: whenReady((on) => (on ? startMusic() : stopMusic())),
 
+    // Freezes the game's sounds. The music carries on.
     pause(on) {
-      if (ctx) on ? ctx.suspend() : ctx.resume();
+      paused = on;
+      runOrFreeze();
+    },
+
+    // Silences everything, music included, while the player is elsewhere.
+    leave(on) {
+      away = on;
+      runOrFreeze();
     },
 
     toggleMute() {
       muted = !muted;
-      if (master) master.gain.setTargetAtTime(muted ? 0 : LEVEL, ctx.currentTime, 0.02);
+      for (const out of [master, musicMaster]) out?.gain.setTargetAtTime(muted ? 0 : LEVEL, out.context.currentTime, 0.02);
       return muted;
     },
   };

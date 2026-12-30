@@ -75,6 +75,7 @@ async function start() {
     }
     else clock.resume(performance.now());
     audio.pause(on);
+    audio.music(on);
     hud.showPause(on);
   }
 
@@ -199,14 +200,12 @@ async function start() {
   };
   window.addEventListener('click', menuMusic);
   window.addEventListener('keydown', menuMusic);
-  // Leaving the page pauses the round and silences the crowd, even on the menus.
+  // Leaving the page pauses the round and silences everything, even on the menus.
   const leave = () => {
     setPaused(true);
-    audio.pause(true);
+    audio.leave(true);
   };
-  const comeBack = () => {
-    if (!clock.paused) audio.pause(false);
-  };
+  const comeBack = () => audio.leave(false);
   window.addEventListener('blur', leave);
   window.addEventListener('focus', comeBack);
   document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
