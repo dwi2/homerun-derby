@@ -6,14 +6,6 @@
   <title>Home Run Derby</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "./node_modules/three/build/three.module.js",
-        "@dimforge/rapier3d-compat": "./node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs"
-      }
-    }
-  </script>
 </head>
 <body>
   <canvas id="view"></canvas>
@@ -39,6 +31,11 @@
   </div>
 
   <p id="muted" hidden>Sound off</p>
+
+  <section id="loading" role="status">
+    <h1>Home Run Derby</h1>
+    <p>Loading…</p>
+  </section>
 
   <section id="parks" aria-label="Choose a stadium" hidden>
     <h1>Home Run Derby</h1>
@@ -108,7 +105,7 @@
     <p id="error-text"></p>
   </section>
 
-  <noscript>This game needs JavaScript.</noscript>
+  <noscript><style>#loading { display: none; }</style>This game needs JavaScript.</noscript>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

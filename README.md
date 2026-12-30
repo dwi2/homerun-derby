@@ -70,7 +70,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 
 ## How it fits together
 
-`src/session.js` runs a round (windup, pitch, flight, result) in fixed steps of 1/240 s and knows nothing about drawing. `src/main.js` connects it to the graphics, input and sound.
+`src/session.js` runs a round (windup, pitch, flight, result) in fixed steps of 1/240 s and knows nothing about drawing. `src/app.js` connects it to the graphics, input and sound, and `src/main.js` is the small file that loads it all.
 
 | Files | Job |
 |---|---|
@@ -84,7 +84,11 @@ Some tests check that the default settings feel right, so they may fail while yo
 
 ## Publishing
 
-Every push to `main` runs the tests and, if they pass, publishes the game to GitHub Pages (`.github/workflows/pages.yml`). There is no compile step: `npm run build:site` just copies the game and the library files it needs into `_site/`.
+Every push to `main` runs the tests and, if they pass, publishes the game to GitHub Pages (`.github/workflows/pages.yml`).
+
+`npm run build:site` bundles the game into `_site/` with Vite, which leaves out the parts of Three.js that aren't used. `npm run preview` serves that build at http://localhost:8000.
+
+To start quickly on a phone, the game loads in three steps: the page and `src/main.js`, then everything on screen (`src/app.js`), then the physics (`src/physics.js`), which is the biggest download and arrives while you pick a stadium. The browser uses `@dimforge/rapier3d`. The tests run in Node, which needs the `-compat` package of the same engine, so keep both at the same version (see `imports` in `package.json`).
 
 ## Licence
 
