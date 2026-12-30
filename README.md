@@ -22,7 +22,7 @@ You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is f
 | Click or Space | Swing |
 | Mouse | Place the bat (Aim + timing) |
 | Esc | Pause, resume or restart the round |
-| M | Sound on or off |
+| M | Sound and music on or off |
 
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
@@ -59,7 +59,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `clock`, `session` | Time and the flow of a round |
 | `ballpark` | The shape of the walls, stands and dugouts |
 | `stadium`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
-| `hud`, `units`, `input`, `audio`, `batsound`, `crowdvoice`, `storage` | Menus, controls, sound and best scores |
+| `hud`, `units`, `input`, `audio`, `batsound`, `crowdvoice`, `music`, `storage` | Menus, controls, sound, music and best scores |
 
 ## Publishing
 

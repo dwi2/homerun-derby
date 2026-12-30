@@ -1,5 +1,6 @@
 import { batCrack, heaviness, parkEcho } from './batsound.js';
 import { crowdVoices } from './crowdvoice.js';
+import { renderOrgan } from './music.js';
 
 const VOICE_RATE = 24000; // plenty for voices, and half the work
 
@@ -11,6 +12,10 @@ export function createAudio() {
   let echo = null;
   let muted = false;
   const LEVEL = 0.7;
+  const MUSIC_LEVEL = 0.35;
+  let organ = null; // the finished tune, once someone has asked for it
+  let musicOn = false;
+  let playing = null; // {source, volume} while the music plays
 
   // The crowd's voices take a moment to make, so do one at a time while the
   // menu is up. Until they're ready the crowd just stays quiet.
@@ -73,12 +78,43 @@ export function createAudio() {
     for (const [t, level] of points) gain.linearRampToValueAtTime(level, now + t);
   }
 
+  async function startMusic() {
+    if (musicOn) return;
+    musicOn = true;
+    try {
+      organ ??= renderOrgan(ctx.sampleRate);
+      const buffer = await organ;
+      if (!musicOn || playing) return; // the round started, or another call got here first
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const volume = ctx.createGain();
+      volume.gain.value = MUSIC_LEVEL;
+      source.connect(volume).connect(master);
+      source.start();
+      playing = { source, volume };
+    } catch (error) {
+      console.warn('Playing without music:', error);
+    }
+  }
+
+  function stopMusic() {
+    musicOn = false;
+    if (!playing) return;
+    const { source, volume } = playing;
+    playing = null;
+    const now = ctx.currentTime;
+    volume.gain.setValueAtTime(MUSIC_LEVEL, now);
+    volume.gain.linearRampToValueAtTime(0, now + 0.5);
+    source.stop(now + 0.5);
+  }
+
   const whenReady = (fn) => (...args) => {
     if (ctx) fn(...args);
   };
 
   return {
-    // Browsers only allow sound after a click, so this runs on Play ball.
+    // Browsers only allow sound after a click, so this runs on the first one.
     unlock() {
       try {
         if (!ctx) start();
@@ -126,6 +162,9 @@ export function createAudio() {
       volume.connect(echo);
       source.start();
     }),
+
+    // The organ on the menus. Asking for what is already happening does nothing.
+    music: whenReady((on) => (on ? startMusic() : stopMusic())),
 
     pause(on) {
       if (ctx) on ? ctx.suspend() : ctx.resume();

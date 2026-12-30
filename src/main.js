@@ -108,7 +108,10 @@ async function start() {
       audio.react(crowdReaction(event.result));
       hud.showResult(event.result, session.swingInfo);
     }
-    if (event.type === 'roundOver') hud.showSummary(event.round, storage.saveRound(event.round));
+    if (event.type === 'roundOver') {
+      hud.showSummary(event.round, storage.saveRound(event.round));
+      audio.music(true);
+    }
   }
 
   function drawBall(alpha) {
@@ -162,6 +165,7 @@ async function start() {
     stadium.showScore(session.round);
     effects.trail(null);
     audio.unlock();
+    audio.music(false);
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };
   }
@@ -185,6 +189,16 @@ async function start() {
     onPause: () => setPaused(!clock.paused),
     onMute: () => hud.showMuted(audio.toggleMute()),
   }, mouse);
+  // Browsers keep the page silent until the first click or key press, so the
+  // opening menu's music waits for one. A click on Play ball has already started
+  // the round by the time it gets here. Enter and Space on a button arrive as clicks.
+  const menuMusic = (event) => {
+    if (playing() || ['Enter', 'Space', 'Escape'].includes(event.code)) return;
+    audio.unlock();
+    audio.music(true);
+  };
+  window.addEventListener('click', menuMusic);
+  window.addEventListener('keydown', menuMusic);
   // Leaving the page pauses the round and silences the crowd, even on the menus.
   const leave = () => {
     setPaused(true);
