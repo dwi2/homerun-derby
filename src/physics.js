@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from './config.js';
 import { aeroAccel } from './aero.js';
-import { bankSegments, canopyTriangles, dugouts, fieldBoxes, standsPoint, wallSegments } from './ballpark.js';
+import { bankSegments, canopyTriangles, domeBall, dugouts, fieldBoxes, standsPoint, wallSegments } from './ballpark.js';
 import { polePosition } from './field.js';
 import { DERBY } from './parks.js';
 
@@ -114,12 +114,17 @@ function buildBallpark(world, park) {
     surface(points);
   }
   if (park.canopy) surface(canopyTriangles(park));
-  for (const box of Object.values(fieldBoxes(park))) {
+  for (const box of Object.values(fieldBoxes(park)).flat()) {
     add(
       RAPIER.ColliderDesc.cuboid(box.width / 2, box.height / 2, box.depth / 2)
         .setTranslation(box.x, box.y, box.z)
         .setRotation(turn(box.yaw)),
     );
+  }
+
+  if (park.dome) {
+    const { x, y, z, radius } = domeBall(park);
+    add(RAPIER.ColliderDesc.ball(radius).setTranslation(x, y, z));
   }
 
   // Dugouts count as solid, as if there were a net across the front.

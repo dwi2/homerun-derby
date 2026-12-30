@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { DEG, FT } from './config.js';
-import { bankSegments, standsAt, standsPoint, wallOutline, wallSegments } from './ballpark.js';
+import { bankSegments, foulDistance, standsAt, standsPoint, wallOutline, wallSegments } from './ballpark.js';
 import { createCrowd } from './crowd.js';
 import { createDugouts } from './dugout.js';
 import { fenceDistance, polePosition, sprayDeg } from './field.js';
+import { addGrandstand } from './grandstand.js';
 import { createSurfaces } from './surfaces.js';
+import { addTaichung } from './taichung.js';
 import { glowTexture, paint, speckle } from './textures.js';
-import { addXinzhuang } from './xinzhuang.js';
 
 const BASE_PATH = 27.43; // 90 ft
 const FIELD_SIZE = 260; // metres covered by the painted ground
@@ -30,8 +31,9 @@ export function createStadium(scene, units) {
     addFence(group, park, units);
     addStands(group, park);
     let animate = () => {};
-    if (park.id === 'xinzhuang') {
-      animate = addXinzhuang(group, park, score.texture);
+    if (park.canopy) {
+      animate = addGrandstand(group, park, score.texture);
+      if (park.id === 'taichung') addTaichung(group, park);
     } else {
       addRoof(group, park);
       addSeatCover(group, park);
@@ -312,20 +314,28 @@ function addFence(scene, park, units) {
 function addStands(scene, park) {
   const surfaces = createSurfaces();
   for (const bank of park.stands) {
-    const { rows, rise, seats, steps, band } = bank;
+    const { rows, rise, steps, band } = bank;
     const segments = bankSegments(park, bank);
     const at = (...spot) => (c) => standsPoint(bank, c, ...spot);
     const step = rise / rows;
     for (let row = 0; row < rows; row++) {
       const front = row / rows;
       const back = (row + 1) / rows;
-      surfaces.strip(segments, at(front, 0, -step), at(front), band?.rows.includes(row) ? band.color : seats);
+      segments.forEach((seg, i) => {
+        surfaces.strip([seg], at(front, 0, -step), at(front), band?.rows.includes(row) ? band.color : seatColor(bank, seg, i));
+      });
       surfaces.strip(segments, at(front), at(back, 0, -step), steps);
     }
     // Front of the stands, down to the ground.
     if (!bank.deck) surfaces.strip(segments, (c) => ({ ...standsPoint(bank, c, 0), y: 0 }), at(0, 0, 0.55), '#232b3b');
   }
   surfaces.addTo(scene);
+}
+
+// One colour, a list to take in turn, or another colour far down the lines.
+function seatColor({ seats, far }, { a, b }, i) {
+  if (far && Math.min(foulDistance(a), foulDistance(b)) >= far.from) return far.seats;
+  return Array.isArray(seats) ? seats[i % seats.length] : seats;
 }
 
 // Derby Park's lit ribbon, back wall and roof, all the way round.

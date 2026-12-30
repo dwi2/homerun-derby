@@ -5,7 +5,7 @@ import { DEG, MPH } from '../src/config.js';
 import { simulateFlight } from '../src/aero.js';
 import { launchState } from '../src/contact.js';
 import { fenceDistance, sprayDeg } from '../src/field.js';
-import { DERBY, PARKS, XINZHUANG } from '../src/parks.js';
+import { DERBY, PARKS, TAICHUNG, XINZHUANG } from '../src/parks.js';
 import { createPhysics } from '../src/physics.js';
 
 const physics = await createPhysics();
@@ -122,6 +122,14 @@ test('changing park leaves nothing of the old one behind', () => {
   assert.ok(before < 5);
 });
 
-test('fouls land on the canopy at Xinzhuang', () => {
+test('fouls land on the canopies', () => {
   assert.ok(heightAt(XINZHUANG, 0, 17 + 16) > 19);
+  assert.ok(heightAt(TAICHUNG, 0, 18 + 16) > 19);
+});
+
+test("Taichung's plaza and dome are solid", () => {
+  const { dome, plaza } = TAICHUNG;
+  assert.ok(Math.abs(heightAt(TAICHUNG, dome.x, dome.z) - dome.height) < 0.3);
+  const [deg, d] = [31 * DEG, 162 + plaza.depth / 2];
+  assert.ok(Math.abs(heightAt(TAICHUNG, d * Math.sin(deg), -d * Math.cos(deg)) - plaza.height) < 0.3);
 });
