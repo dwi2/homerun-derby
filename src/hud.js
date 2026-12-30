@@ -81,10 +81,15 @@ export function createHud(root, getBest, units, parks) {
     onStart(fn) {
       el('start').addEventListener('click', () => {
         el('start').blur();
-        el('menu').hidden = true;
-        el('hud').hidden = false;
-        fn({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats'), throws: chosen('throws') });
+        fn();
       });
+    },
+    choices: () => ({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats'), throws: chosen('throws') }),
+
+    // The player is ready before the physics is.
+    showWaiting(on) {
+      el('start').textContent = on ? 'Loading…' : 'Play ball';
+      el('start').disabled = el('change-park').disabled = on;
     },
 
     chosenPark: () => park,
@@ -99,6 +104,7 @@ export function createHud(root, getBest, units, parks) {
       });
     },
     showParks() {
+      el('loading').hidden = true;
       el('menu').hidden = true;
       el('hud').hidden = true;
       el('parks').hidden = false;
@@ -157,6 +163,8 @@ export function createHud(root, getBest, units, parks) {
     },
 
     startRound(round) {
+      el('menu').hidden = true;
+      el('hud').hidden = false;
       best = getBest(round.mode, round.difficulty, round.park);
       el('mode-label').textContent = `${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
       this.update(round);
@@ -217,6 +225,7 @@ export function createHud(root, getBest, units, parks) {
     },
 
     showError(message) {
+      el('loading').hidden = true;
       el('parks').hidden = true;
       el('menu').hidden = true;
       el('error-text').textContent = message;

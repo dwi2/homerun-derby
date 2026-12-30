@@ -20,7 +20,7 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 - Track homers, longest and total distance. Best score per mode in `localStorage`. Mode can change only between rounds.
 - Night game under lights; fence 330 ft at the lines, 400 ft at centre, 3 m high.
 - Sounds (bat crack, crowd) synthesized with Web Audio; `M` mutes.
-- Libraries come from npm at pinned versions (they were first copied into `vendor/`) and load straight from `node_modules/`, so there's still no compile step. A GitHub Actions workflow tests and publishes the site.
+- Libraries come from npm at pinned versions (they were first copied into `vendor/`) and load straight from `node_modules/`, so there was no compile step. Since 2026-12-30, Vite bundles them so that the game loads faster on phones. A GitHub Actions workflow tests and publishes the site.
 - `git init` the folder, with commits per milestone.
 
 **Not included:** multiplayer, online leaderboards, real teams/players, fielders, wind UI.

@@ -1,4 +1,4 @@
-import RAPIER from '@dimforge/rapier3d-compat';
+import * as RAPIER from '#rapier';
 import { CONFIG } from './config.js';
 import { aeroAccel } from './aero.js';
 import { bankSegments, canopyTriangles, domeBall, dugouts, fieldBoxes, standsPoint, wallSegments } from './ballpark.js';
@@ -9,7 +9,8 @@ const WALL_THICKNESS = 0.6;
 const ZERO = { x: 0, y: 0, z: 0 };
 
 export async function createPhysics(firstPark = DERBY) {
-  await RAPIER.init();
+  const { init } = { ...RAPIER };
+  await init?.(); // only the copy the tests use has this
   const world = new RAPIER.World({ x: 0, y: -CONFIG.gravity, z: 0 });
   world.timestep = CONFIG.step;
   const events = new RAPIER.EventQueue(true);
