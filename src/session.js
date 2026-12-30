@@ -183,5 +183,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     get pitchReview() { return pitchReview(); },
     get ballPos() { return ballPos; },
     get prevBallPos() { return prevBallPos; },
+    // Off the bat, in radians per second, until the ball lands on something.
+    get hitSpin() { return launched && !physics.touched() ? launched.spin : null; },
   };
 }

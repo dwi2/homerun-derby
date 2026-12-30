@@ -16,7 +16,7 @@ try {
 
 async function start() {
   // Loaded here so that a failure reaches the message above.
-  const [THREE, { CONFIG }, { isCrushed }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig, metresPerPixel }, { createAim }, { createEffects }, { createAudio }, { crowdReaction }, { createDragBat }, { createQuality }] =
+  const [THREE, { CONFIG }, { isCrushed }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig, metresPerPixel }, { createAim }, { createBall }, { createEffects }, { createAudio }, { crowdReaction }, { createDragBat }, { createQuality }, { seenSpin }] =
     await Promise.all([
       import('three'),
       import('./config.js'),
@@ -29,11 +29,13 @@ async function start() {
       import('./players.js'),
       import('./camera.js'),
       import('./aim.js'),
+      import('./ball.js'),
       import('./effects.js'),
       import('./audio.js'),
       import('./crowdvoice.js'),
       import('./dragbat.js'),
       import('./quality.js'),
+      import('./seams.js'),
     ]);
 
   const physics = await createPhysics();
@@ -62,12 +64,8 @@ async function start() {
       resize();
     }
   });
-  const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(CONFIG.ball.radius, 24, 16),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }),
-  );
-  ball.castShadow = true;
-  scene.add(ball);
+  const baseball = createBall(scene);
+  const ball = baseball.mesh;
 
   let clock = createClock();
   let session = null;
@@ -131,6 +129,16 @@ async function start() {
     }
   }
 
+  let ballTime = 0; // in the round, when the ball was last drawn
+  function spinBall(time) {
+    const dt = Math.max(0, time - ballTime);
+    ballTime = time;
+    if (!session?.pitch) return;
+    if (session.phase === 'windup') baseball.hold(session.pitch);
+    else if (session.hitSpin) baseball.spin(session.hitSpin, dt);
+    else if (session.phase === 'pitch') baseball.spin(seenSpin(session.pitch), dt);
+  }
+
   function drawBall(alpha) {
     if (!session || session.phase === 'windup') {
       ball.position.copy(players.pitcherHand);
@@ -160,7 +168,9 @@ async function start() {
       const { alpha } = clock;
       const bats = playing() ? session.bats : hud.chosenBats();
       const throws = playing() ? session.throws : hud.chosenThrows();
-      players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0, bats, throws);
+      const time = session ? session.time + (alpha - 1) * CONFIG.step : 0;
+      players.update(session, time, bats, throws);
+      spinBall(time);
       drawBall(alpha);
       if (hud.picking()) {
         if (!lessMotion.matches) tourTime += dt;

@@ -98,4 +98,9 @@ export const CONFIG = {
     curve: { x: 2200, y: 0, z: 0 },
     slider: { x: 0, y: 2000, z: 0 },
   },
+  // How the ball's seams are drawn. None of it changes where a pitch goes.
+  // width: of the seam, in ball radiuses. About twice a real one, to show up.
+  // slow: share of the real spin that is drawn. At full speed it's only a flicker.
+  // spin: for pitches that look different from pitchSpin, in the same units.
+  seams: { width: 0.24, slow: 0.1, spin: { slider: { x: 0, y: 1000, z: 2200 } } },
 };
