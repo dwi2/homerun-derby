@@ -8,10 +8,10 @@ import { seeded } from './helpers.js';
 const speeds = { timing: [60, 70], aim: [68, 82] };
 
 for (const mode of ['timing', 'aim']) {
-  test(`${mode} pitches arrive on target and on time`, () => {
+  for (const throws of ['right', 'left']) test(`${mode} pitches from a ${throws}-hander arrive on target and on time`, () => {
     const rng = seeded(11);
     for (let i = 0; i < 200; i++) {
-      const pitch = choosePitch(mode, rng);
+      const pitch = choosePitch(mode, rng, CONFIG.difficulty.hard, throws);
       const release = solveRelease(pitch);
       let prev = release;
       let state = release;
@@ -34,6 +34,32 @@ for (const mode of ['timing', 'aim']) {
     }
   });
 }
+
+test('a left-hander throws the mirror image of a right-hander', () => {
+  const [right, left] = ['right', 'left'].map((throws) => {
+    const rng = seeded(17);
+    return Array.from({ length: 100 }, () => choosePitch('aim', rng, CONFIG.difficulty.hard, throws));
+  });
+  right.forEach((r, i) => {
+    const l = left[i];
+    assert.deepEqual([l.type, l.speedMph, l.target], [r.type, r.speedMph, r.target]);
+    // Adding avoids telling 0 from -0.
+    assert.deepEqual([l.spin.x - r.spin.x, l.spin.y + r.spin.y, l.spin.z + r.spin.z], [0, 0, 0]);
+    assert.equal(solveRelease(r).pos.x, CONFIG.release.x);
+    assert.equal(solveRelease(l).pos.x, -CONFIG.release.x);
+  });
+});
+
+test('sliders break away from the throwing arm', () => {
+  for (const [throws, away] of [['right', 1], ['left', -1]]) {
+    const rng = seeded(18);
+    let pitch;
+    do pitch = choosePitch('aim', rng, CONFIG.difficulty.hard, throws); while (pitch.type !== 'slider');
+    const { pos, vel } = solveRelease(pitch);
+    const straightX = pos.x - (vel.x / vel.z) * pos.z; // where it was heading at release
+    assert.ok((pitch.target.x - straightX) * away > 0.05, throws);
+  }
+});
 
 test('Timing pitches are strikes; Aim mixes three pitch types', () => {
   const rng = seeded(3);

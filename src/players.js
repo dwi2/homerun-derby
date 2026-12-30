@@ -142,6 +142,7 @@ function blendKeys(keys, t) {
 }
 
 // ---- Pitcher ----
+// Posed as a right-hander. A left-hander is the same pitcher mirrored.
 
 const RELEASE_KEY = 1.6; // when the ball leaves the hand in the keyframes below
 const RELEASE = v(CONFIG.release.x, CONFIG.release.y, CONFIG.release.z);
@@ -216,15 +217,19 @@ function createBat(parent) {
 }
 
 export function createPlayers(scene) {
-  const posePitcher = createFigure(scene, { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', glove: '#7a4a26' });
+  const pitcher = new THREE.Group();
+  scene.add(pitcher);
+  const posePitcher = createFigure(pitcher, { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', glove: '#7a4a26' });
   const batter = new THREE.Group();
   scene.add(batter);
   const poseBatter = createFigure(batter, { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73' });
   const bat = createBat(batter);
   const plate = v(0, 1, 0);
-  const pitcherHand = RELEASE.clone();
+  const pitcherHand = RELEASE.clone(); // in the world, so already mirrored
 
-  function updatePitcher(session, time) {
+  function updatePitcher(session, time, throws) {
+    const side = throws === 'left' ? -1 : 1;
+    pitcher.scale.x = side;
     let t = 0;
     if (session?.phase) {
       const releasedAt = session.releaseTime;
@@ -232,6 +237,7 @@ export function createPlayers(scene) {
     }
     const pose = blendKeys(PITCH_KEYS, Math.max(0, t));
     pitcherHand.copy(pose.handR);
+    pitcherHand.x *= side;
     posePitcher({ ...pose, lookAt: plate });
   }
 
@@ -278,8 +284,8 @@ export function createPlayers(scene) {
 
   return {
     pitcherHand,
-    update(session, time, bats) {
-      updatePitcher(session, time);
+    update(session, time, bats, throws) {
+      updatePitcher(session, time, throws);
       updateBatter(session, time, bats);
     },
   };

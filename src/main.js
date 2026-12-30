@@ -142,7 +142,8 @@ async function start() {
     if (!clock.paused) {
       const { alpha } = clock;
       const bats = playing() ? session.bats : hud.chosenBats();
-      players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0, bats);
+      const throws = playing() ? session.throws : hud.chosenThrows();
+      players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0, bats, throws);
       drawBall(alpha);
       rig.update(session, ball.position, dt, bats);
       stadium.update(dt);
@@ -160,10 +161,10 @@ async function start() {
     requestAnimationFrame(frame);
   }
 
-  function startRound({ mode, difficulty, bats }) {
+  function startRound({ mode, difficulty, bats, throws }) {
     rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
-    session = createSession({ physics, mode, difficulty, bats, rng: Math.random });
+    session = createSession({ physics, mode, difficulty, bats, throws, rng: Math.random });
     hud.startRound(session.round);
     stadium.showScore(session.round);
     effects.trail(null);
@@ -178,7 +179,21 @@ async function start() {
   // Same settings, fresh round. The unfinished one doesn't count toward best scores.
   hud.onRestart(() => {
     hud.showPause(false);
-    startRound({ mode: session.round.mode, difficulty: session.round.difficulty, bats: session.bats });
+    const { round, bats, throws } = session;
+    startRound({ mode: round.mode, difficulty: round.difficulty, bats, throws });
+  });
+  // Drops the round and goes back to the menu, where every setting can be changed.
+  hud.onStartOver(() => {
+    session = null;
+    clock = createClock(); // the old one is paused
+    rig.snapHome();
+    stadium.showScore();
+    effects.trail(null);
+    audio.stopRocket();
+    audio.pause(false);
+    audio.music(true);
+    hud.showPause(false);
+    hud.showTitle();
   });
   hud.onResume(() => setPaused(false));
   createInput(window, {
