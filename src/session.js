@@ -23,6 +23,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
   let ticks = 0;
   let phase = null;
   let phaseStart = 0;
+  let windupTime = timing.windup;
   let round = createRound(mode, difficulty);
   let pitch = null;
   let release = null;
@@ -44,7 +45,9 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
   function startWindup() {
     pitch = choosePitch(mode, rng, level);
     release = solveRelease(pitch);
-    arrivalTime = now() + timing.windup + release.time;
+    // The camera followed the last hit, so let it get back before the pitcher moves.
+    windupTime = timing.windup + (swingInfo?.hit ? timing.cameraReturn : 0);
+    arrivalTime = now() + windupTime + release.time;
     swingInfo = null;
     launched = null;
     physics.hold(release.pos);
@@ -115,7 +118,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
       ticks++;
 
       if (phase === 'windup') {
-        if (now() - phaseStart >= timing.windup) {
+        if (now() - phaseStart >= windupTime) {
           physics.launch(release);
           enter('pitch');
           arrivalTime = now() + release.time;

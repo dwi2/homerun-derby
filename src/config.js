@@ -17,6 +17,7 @@ export const CONFIG = {
   timing: {
     maxFrame: 0.1,
     windup: 1.6,
+    cameraReturn: 1.2, // added before the windup after a hit, while the camera comes back
     swing: 0.15, // click to contact
     afterPlate: 0.4,
     maxFlight: 12,
