@@ -70,3 +70,12 @@ test('pausing during a hold keeps the rest of it', () => {
   assert.equal(clock.advance(60039), 0);
   assert.ok(clock.advance(60060) > 0);
 });
+
+test('an input during a long stall is not dated far back', () => {
+  const clock = createClock();
+  clock.advance(0);
+  clock.advance(100);
+  clock.advance(700); // a 600 ms frame moves the game on by only 100 ms
+  assert.ok(Math.abs(clock.simTimeAt(150) - 0.1) < 1e-9);
+  assert.ok(Math.abs(clock.simTimeAt(680) - 0.18) < 1e-9, 'ordinary delays are still exact');
+});

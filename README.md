@@ -2,7 +2,7 @@
 
 A 3D home run derby that runs in the browser: plain HTML, CSS and JavaScript, with Three.js for graphics and Rapier for physics.
 
-**Play it: https://dwi2.github.io/homerun-derby/** (needs a mouse or keyboard)
+**Play it: https://dwi2.github.io/homerun-derby/** (on a computer, iPhone or Android phone)
 
 ## Run it
 
@@ -24,6 +24,13 @@ You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is f
 | Esc | Pause or resume. While paused, you can also restart the round, or start over from the menu with different settings |
 | M | Sound and music on or off |
 
+On a touchscreen, use the Pause and Sound buttons, and:
+
+- **Timing:** tap anywhere to swing.
+- **Aim + timing:** drag anywhere to move the bat, and lift your finger to swing. Lifting between pitches does nothing. To let a pitch go, don't touch, or keep holding until it has passed.
+
+How it plays:
+
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
 - **Early or late:** early swings pull the ball, late swings go the other way.
@@ -43,6 +50,7 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `gravity` | 1.62 is the Moon |
 | `fence`, `foulGround` | Distances and wall heights |
 | `battingView` | Camera position while batting. Lower shows more break but flattens the pitch |
+| `phoneView`, `touch` | How the view fits phones, and how far a finger moves the bat |
 | `battersEye` | Width of the dark section in centre field behind the pitch |
 | `pitches`, `pitchSpin` | Pitch speeds, types and break |
 | `aimForgiveness` | Lower is easier in Aim mode |
@@ -59,6 +67,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `physics` | Rapier: the ball, ground, wall and stands |
 | `clock`, `session` | Time and the flow of a round |
 | `ballpark` | The shape of the walls, stands and dugouts |
+| `dragbat`, `quality` | Moving the bat by finger, and lighter graphics on slow devices |
 | `stadium`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
 | `hud`, `units`, `input`, `audio`, `batsound`, `rocketsound`, `crowdvoice`, `music`, `storage` | Menus, controls, sound, music and best scores |
 

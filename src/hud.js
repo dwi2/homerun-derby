@@ -48,6 +48,22 @@ export function createHud(root, getBest, units) {
       });
     },
 
+    onPauseButton(fn) {
+      el('pause-button').addEventListener('click', () => {
+        el('pause-button').blur();
+        fn();
+      });
+    },
+
+    onSoundButton(fn) {
+      for (const button of root.querySelectorAll('.sound')) {
+        button.addEventListener('click', () => {
+          button.blur();
+          fn();
+        });
+      }
+    },
+
     onStartOver(fn) {
       el('start-over').addEventListener('click', () => {
         el('start-over').blur();
@@ -117,6 +133,7 @@ export function createHud(root, getBest, units) {
 
     showMuted(on) {
       el('muted').hidden = !on;
+      for (const button of root.querySelectorAll('.sound')) button.setAttribute('aria-pressed', String(!on));
     },
 
     showPause(on) {

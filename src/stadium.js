@@ -12,7 +12,7 @@ const matte = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 })
 
 export function createStadium(scene, units) {
   addSky(scene);
-  addLights(scene);
+  const keyLight = addLights(scene);
   addGround(scene);
   addFence(scene, units);
   addStands(scene);
@@ -24,6 +24,9 @@ export function createStadium(scene, units) {
 
   return {
     showScore,
+    dropShadows() {
+      keyLight.castShadow = false;
+    },
     celebrate() {
       crowd.cheer();
       teams.celebrate();
@@ -79,6 +82,7 @@ function addLights(scene) {
   const fill = new THREE.DirectionalLight('#dbe6ff', 0.9);
   fill.position.set(-60, 50, 40);
   scene.add(fill);
+  return key;
 }
 
 function addGround(scene) {

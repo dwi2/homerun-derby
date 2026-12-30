@@ -9,8 +9,8 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; height: 100vh; overflow: hidden; background: #0a1220; user-select: none; }
-#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; background: #0a1220; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; touch-action: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh; display: block; }
 h1, h2, p, dl, dd { margin: 0; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
@@ -42,7 +42,6 @@ label b { display: block; font-size: 20px; }
 .options label { justify-content: center; padding: 12px 6px; gap: 8px; }
 #levels { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
 #sides, #throws { grid-template-columns: repeat(2, 1fr); }
-@media (max-width: 560px) { .options { grid-template-columns: 1fr; gap: 0; } }
 input { accent-color: var(--accent); }
 button { margin-top: 24px; width: 100%; padding: 14px; border: 0; border-radius: 4px; background: var(--accent); color: #1c1a10; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
 button:hover { background: #ffd970; }
@@ -52,3 +51,70 @@ button.secondary:hover { background: #f4f1e61a; }
 #menu-best { color: var(--accent); }
 .aiming { cursor: none; }
 .keys { font-size: 15px; opacity: .8; }
+
+label i { font-style: normal; }
+.for-touch, #touch-buttons { display: none; }
+.sound[aria-pressed="true"] :is(.cross, .off), .sound[aria-pressed="false"] :is(.waves, .on) { display: none; }
+#touch-buttons { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 8px; pointer-events: auto; }
+#touch-buttons button { margin: 0; padding: 10px; width: 46px; height: 46px; background: var(--board); color: var(--ink); }
+#touch-buttons svg { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* Anything with a touchscreen gets the buttons. The wording follows the main pointer. */
+@media (any-pointer: coarse) {
+  #touch-buttons { display: flex; }
+  #mode-label { top: 76px; }
+  #muted { display: none; }
+}
+@media (pointer: coarse) {
+  .for-mouse { display: none; }
+  i.for-touch { display: inline; }
+  button.for-touch { display: block; }
+}
+
+/* Phones, either way up. */
+@media (max-width: 560px), (max-height: 480px) {
+  .score { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
+  .score div { min-width: 0; padding: 5px 9px; }
+  .score dt, #readout dt { font-size: 11px; }
+  .score dd { font-size: 19px; }
+  #mode-label { top: calc(max(12px, env(safe-area-inset-top)) + 56px); left: max(12px, env(safe-area-inset-left)); right: auto; padding: 4px 9px; font-size: 13px; }
+  #result { font-size: 32px; }
+  #result.homer { font-size: min(104px, 19vw, 22vh); }
+  #readout { bottom: max(12px, env(safe-area-inset-bottom)); }
+  #readout div { min-width: 0; padding: 6px 14px; white-space: nowrap; }
+  #readout dd { font-size: 20px; }
+
+  .panel { width: min(540px, calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)))); max-height: calc(100vh - 24px); max-height: calc(100dvh - 2 * max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom))); padding: 18px; }
+  h1 { font-size: 34px; }
+  h2 { font-size: 26px; }
+  .panel p { margin-top: 6px; line-height: 1.3; }
+  fieldset { margin-top: 12px; gap: 6px; }
+  legend { padding-bottom: 4px; font-size: 14px; }
+  label { padding: 8px 10px; }
+  label b { font-size: 18px; }
+  /* The gold border shows the choice, so the dots can go. */
+  .options label { position: relative; min-height: 44px; align-items: center; padding: 8px 2px; }
+  .options input { position: absolute; opacity: 0; pointer-events: none; }
+  .options label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .options { gap: 0 12px; }
+  button { margin-top: 12px; padding: 11px; font-size: 20px; }
+  button.secondary { margin-top: 8px; }
+  .go { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
+  .go #menu-best { grid-column: 1 / -1; }
+  .go .sound-row { margin-top: 12px; padding: 9px 14px; font-size: 16px; }
+
+  /* Only the settings scroll, so Play ball is always there. */
+  #menu { display: flex; flex-direction: column; overflow: hidden; }
+  .intro, .go { flex: none; }
+  .settings { min-height: 0; overflow-y: auto; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #menu { display: grid; width: min(760px, calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)))); grid-template-columns: 2fr 3fr; grid-template-rows: auto minmax(0, 1fr); gap: 0 24px; }
+  .settings { grid-column: 2; grid-row: 1 / 3; max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); }
+  .settings fieldset { margin-top: 8px; gap: 5px; }
+  .settings fieldset:first-child { margin-top: 0; }
+  .settings label { padding: 5px 10px; font-size: 14px; line-height: 1.15; }
+  .settings .options label { min-height: 38px; padding: 5px 2px; font-size: 16px; }
+  .settings legend { padding-bottom: 2px; }
+  .go { grid-column: 1; align-self: end; }
+}

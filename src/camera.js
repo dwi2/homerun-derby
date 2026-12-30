@@ -1,9 +1,23 @@
 import { Vector3 } from 'three';
 import { foulOffset } from './ballpark.js';
-import { CONFIG } from './config.js';
+import { CONFIG, DEG } from './config.js';
 
 const { pos, look: lookAt, fov: plateFov } = CONFIG.battingView;
-const PLATE = { pos: new Vector3(pos.x, pos.y, pos.z), look: new Vector3(lookAt.x, lookAt.y, lookAt.z), fov: plateFov };
+const CHASE_FOV = 48;
+const PLATE = { pos: new Vector3(pos.x, pos.y, pos.z), look: new Vector3(lookAt.x, lookAt.y, lookAt.z) };
+
+// The field of view while batting, in degrees, for a window size in pixels.
+export function homeFov(width, height) {
+  const { halfWidth, shortHeight, shortFov } = CONFIG.phoneView;
+  const base = height < shortHeight && width > height ? shortFov : plateFov;
+  const toFit = (2 * Math.atan((halfWidth * height) / width / pos.z)) / DEG;
+  return Math.max(base, toFit);
+}
+
+// How far across the plate one pixel is.
+export function metresPerPixel(width, height) {
+  return (2 * pos.z * Math.tan((homeFov(width, height) * DEG) / 2)) / height;
+}
 
 const KICK = { seconds: 0.3, size: 0.07 }; // metres
 
@@ -13,13 +27,14 @@ export function createCameraRig(camera) {
   const wantLook = new Vector3();
   const rest = new Vector3(); // where the camera is, ignoring any kick
   let kickLeft = 0;
+  let fovAtHome = plateFov;
 
   function snapHome() {
     kickLeft = 0;
     rest.copy(PLATE.pos);
     camera.position.copy(rest);
     look.copy(PLATE.look);
-    camera.fov = PLATE.fov;
+    camera.fov = fovAtHome;
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   }
@@ -27,6 +42,13 @@ export function createCameraRig(camera) {
 
   return {
     snapHome,
+
+    resize(width, height) {
+      fovAtHome = homeFov(width, height);
+      camera.aspect = width / height;
+      camera.fov = fovAtHome;
+      camera.updateProjectionMatrix();
+    },
 
     // A jolt when the ball is crushed.
     kick() {
@@ -37,7 +59,7 @@ export function createCameraRig(camera) {
       const chasing =
         session?.phase === 'flight' ||
         ((session?.phase === 'result' || session?.phase === 'over') && session.swingInfo?.hit);
-      let fov = PLATE.fov;
+      let fov = fovAtHome;
       let speed = 5;
       if (chasing) {
         // Ride out behind the ball, staying high enough to see it land.
@@ -50,7 +72,7 @@ export function createCameraRig(camera) {
         }
         wantLook.set(ballPos.x, ballPos.y, ballPos.z);
         if (session.phase === 'result' && session.round.last.kind === 'homer') wantLook.y += 12; // see the fireworks
-        fov = 48;
+        fov = Math.max(CHASE_FOV, fovAtHome);
         speed = 2.6;
       } else {
         wantPos.copy(PLATE.pos);
