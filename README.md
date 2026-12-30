@@ -4,6 +4,14 @@ A 3D home run derby that runs in the browser: plain HTML, CSS and JavaScript, wi
 
 **Play it: https://dwi2.github.io/homerun-derby/** (on a computer, iPhone or Android phone)
 
+![Waiting for a pitch at Taichung Stadium](docs/screenshots/batting.jpg)
+
+<p>
+  <img src="docs/screenshots/stadiums.jpg" width="42%" alt="Choosing a stadium">
+  <img src="docs/screenshots/homer.jpg" width="42%" alt="A ball leaving the bat with a trail of fire at Xinzhuang Stadium">
+  <img src="docs/screenshots/phone.jpg" width="13.5%" alt="Aim + timing mode on a phone at Derby Park">
+</p>
+
 ## Run it
 
 ```
