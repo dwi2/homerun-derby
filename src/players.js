@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BAT_PROFILE } from './bat.js';
 import { CONFIG, DEG } from './config.js';
+import { paint } from './textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -9,12 +10,14 @@ const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 // ---- A jointed figure, posed by where its hips, chest, hands and feet are ----
 
-function createFigure(parent, { jersey, trousers, cap, glove = null }) {
+function createFigure(parent, { jersey, trousers, cap, shoes = cap, glove = null }) {
   const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
   const skin = material('#b98262');
   const shirt = material(jersey);
+  const sleeve = material(jersey);
   const legs = material(trousers);
   const dark = material(cap);
+  const shoe = material(shoes);
   const leather = glove && material(glove);
   const group = new THREE.Group();
   parent.add(group);
@@ -44,16 +47,16 @@ function createFigure(parent, { jersey, trousers, cap, glove = null }) {
   parts.cap.scale.y = 0.75;
   parts.brim.scale.set(1, 0.12, 1);
   for (const side of ['L', 'R']) {
-    parts[`upperArm${side}`] = limb(0.06, 0.05, shirt);
+    parts[`upperArm${side}`] = limb(0.06, 0.05, sleeve);
     parts[`foreArm${side}`] = limb(0.047, 0.036, skin);
-    parts[`shoulder${side}`] = ball(0.075, shirt);
+    parts[`shoulder${side}`] = ball(0.075, sleeve);
     parts[`elbow${side}`] = ball(0.049, skin);
     parts[`hand${side}`] = ball(0.05, side === 'L' && leather ? leather : skin);
     if (side === 'L' && leather) parts.handL.scale.set(2.2, 2.6, 1.6);
     parts[`thigh${side}`] = limb(0.095, 0.07, legs);
     parts[`shin${side}`] = limb(0.07, 0.048, legs);
     parts[`knee${side}`] = ball(0.071, legs);
-    parts[`foot${side}`] = ball(0.075, dark);
+    parts[`foot${side}`] = ball(0.075, shoe);
     parts[`foot${side}`].scale.set(1, 0.6, 1.8);
   }
 
@@ -82,7 +85,7 @@ function createFigure(parent, { jersey, trousers, cap, glove = null }) {
   }
 
   // turn: which way the chest faces. 0 is +x, 90 degrees is -z (centre field).
-  return function pose({ hips, chest, turn, hipTurn = turn, handL, handR, footL, footR, lookAt }) {
+  function pose({ hips, chest, turn, hipTurn = turn, handL, handR, footL, footR, lookAt }) {
     const facing = (angle) => v(Math.cos(angle), 0, -Math.sin(angle));
     const left = (angle) => v(-Math.sin(angle), 0, -Math.cos(angle));
     const forward = facing(turn);
@@ -124,7 +127,83 @@ function createFigure(parent, { jersey, trousers, cap, glove = null }) {
       parts[`foot${side}`].position.copy(foot).add(v(0, 0.04, 0)).addScaledVector(toe, 0.06);
       parts[`foot${side}`].rotation.y = Math.atan2(toe.x, toe.z);
     }
-  };
+  }
+
+  // Extras for some uniforms, fixed to the body so they move with it.
+  const cuffMaterial = material('#ffffff');
+  const cuffs = ['L', 'R'].map((side) => {
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.13, 16), cuffMaterial);
+    cuff.position.y = 0.42; // by the elbow
+    parts[`upperArm${side}`].add(cuff);
+    return cuff;
+  });
+  // A curved patch across the back. The chest faces local +x.
+  const backWidth = 1.5; // radians
+  const back = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.21, 0.186, 0.56, 16, 1, true, 1.5 * Math.PI - backWidth / 2, backWidth),
+    new THREE.MeshStandardMaterial({ roughness: 0.75, transparent: true }),
+  );
+  back.position.y = 0.04;
+  parts.torso.add(back);
+
+  // Changes into another uniform (see batter in parks.js).
+  function wear(uniform) {
+    shirt.color.set(uniform.jersey);
+    sleeve.color.set(uniform.jersey);
+    legs.color.set(uniform.trousers);
+    dark.color.set(uniform.cap);
+    shoe.color.set(uniform.shoes);
+    for (const [mat, count] of [[shirt, 26], [sleeve, 9]]) {
+      mat.map?.dispose();
+      mat.map = uniform.pinstripes ? pinstripes(uniform, count) : null;
+      if (mat.map) mat.color.set('#ffffff'); // the cloth's colour is in the picture
+      mat.needsUpdate = true;
+    }
+    for (const cuff of cuffs) cuff.visible = Boolean(uniform.cuffs);
+    if (uniform.cuffs) cuffMaterial.color.set(uniform.cuffs);
+    back.visible = Boolean(uniform.number);
+    back.material.map?.dispose();
+    back.material.map = uniform.number ? numberPicture(uniform.number) : null;
+    back.material.needsUpdate = true;
+  }
+
+  // A left-handed batter is drawn mirrored, so the number has to be turned back.
+  function mirrorNumber(mirrored) {
+    const { map } = back.material;
+    if (!map) return;
+    map.repeat.x = mirrored ? -1 : 1;
+    map.offset.x = mirrored ? 1 : 0;
+  }
+
+  return { pose, wear, mirrorNumber };
+}
+
+function pinstripes({ jersey, pinstripes: color }, count) {
+  const texture = paint(64, 8, (ctx, w, h) => {
+    ctx.fillStyle = jersey;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = color;
+    ctx.fillRect(28, 0, 8, h);
+  });
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.repeat.x = count;
+  return texture;
+}
+
+function numberPicture({ text, color }) {
+  const texture = paint(256, 256, (ctx, w, h) => {
+    ctx.font = '800 230px "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 22;
+    ctx.strokeText(text, w / 2, h / 2 + 8, w - 24);
+    ctx.fillStyle = color;
+    ctx.fillText(text, w / 2, h / 2 + 8, w - 24);
+  });
+  texture.wrapS = THREE.RepeatWrapping;
+  return texture;
 }
 
 // Blends keyframes ([time, pose], sorted by time) at time t.
@@ -216,13 +295,16 @@ function createBat(parent) {
   return bat;
 }
 
-export function createPlayers(scene) {
+export function createPlayers(scene, firstPark) {
   const pitcher = new THREE.Group();
   scene.add(pitcher);
-  const posePitcher = createFigure(pitcher, { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', glove: '#7a4a26' });
+  const VISITOR = { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', shoes: '#7f1f1b' };
+  const visitor = createFigure(pitcher, { ...VISITOR, glove: '#7a4a26' });
+  visitor.wear(VISITOR);
   const batter = new THREE.Group();
   scene.add(batter);
-  const poseBatter = createFigure(batter, { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73' });
+  const { pose: poseBatter, wear, mirrorNumber } = createFigure(batter, firstPark.batter);
+  wear(firstPark.batter);
   const bat = createBat(batter);
   const plate = v(0, 1, 0);
   const pitcherHand = RELEASE.clone(); // in the world, so already mirrored
@@ -238,12 +320,13 @@ export function createPlayers(scene) {
     const pose = blendKeys(PITCH_KEYS, Math.max(0, t));
     pitcherHand.copy(pose.handR);
     pitcherHand.x *= side;
-    posePitcher({ ...pose, lookAt: plate });
+    visitor.pose({ ...pose, lookAt: plate });
   }
 
   function updateBatter(session, time, bats) {
     const side = bats === 'left' ? -1 : 1;
     batter.scale.x = side;
+    mirrorNumber(side < 0);
     const swing = session?.swingInfo;
     // Waggle the bat while waiting.
     const stance = {
@@ -284,6 +367,8 @@ export function createPlayers(scene) {
 
   return {
     pitcherHand,
+    // The batter plays for the home team.
+    dressFor: (park) => wear(park.batter),
     update(session, time, bats, throws) {
       updatePitcher(session, time, throws);
       updateBatter(session, time, bats);

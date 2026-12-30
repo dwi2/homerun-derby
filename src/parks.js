@@ -12,6 +12,8 @@
 //   against. Wall panels whose middle is within halfWidth of centre belong to it.
 //   With a top, it is a screen that tall standing `out` behind the wall.
 //   Without, it is a cover over the seats.
+// batter: what the batter and the team in the right-field dugout wear. Pinstripes,
+//   cuffs and a number are optional. trim is for the dugout.
 // tour: two camera positions that the stadium picker drifts between.
 
 const POLE = { poleHeight: 12, poleHitRadius: 0.3 };
@@ -47,6 +49,7 @@ export const DERBY = {
     dirt: '#94643e',
     shirts: ['#c8453b', '#e8e6dc', '#2f5fae', '#e0b13a', '#3c4a63', '#7d8796', '#d9d3c2', '#9c2f2a'],
   },
+  batter: { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73', shoes: '#1d3b73', trim: '#3f74d6' },
   signs: { at: [-42, -22, 0, 22, 42], width: 4, y: 1.5 },
   tour: {
     from: { pos: [-24, 17, 16], look: [14, 6, -80] },
@@ -115,6 +118,17 @@ export const XINZHUANG = {
     dirt: '#a8623c',
     outside: '#1a2a20',
     shirts: ['#2f6fc4', '#f1f3f5', '#1c3f7d', '#e8ebee', '#57a5dd', '#c8453b', '#3c4a63', '#e0b13a'],
+  },
+  // After the Fubon Guardians' home uniform, without its logos and wordmarks.
+  batter: {
+    jersey: '#fafbfc',
+    trousers: '#f4f5f7',
+    cap: '#1f52cf',
+    shoes: '#141a2b',
+    trim: '#1f52cf',
+    pinstripes: '#3f78d6',
+    cuffs: '#1f52cf',
+    number: { text: '26', color: '#14234a' },
   },
   signs: { at: [-43, -23, 0, 23, 43], width: 3.2, y: 1.15, linesAtPoles: true },
   tour: {
