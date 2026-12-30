@@ -16,6 +16,7 @@ export function createStadium(scene, units) {
   addGround(scene);
   addFence(scene, units);
   addStands(scene);
+  addBattersEye(scene);
   addTowers(scene);
   const crowd = createCrowd(scene);
   const teams = createDugouts(scene);
@@ -287,6 +288,23 @@ function addStands(scene) {
   // Back wall and roof.
   strip((c) => standsPoint(c, 1, 0, -1), (c) => standsPoint(c, 1, 0, 7), '#44506b');
   strip((c) => standsPoint(c, 1, 0, 7), (c) => standsPoint(c, 1, -7.5, 7.6), '#2d3850');
+}
+
+// A plain dark cover over the centre-field seats, so the pitch stands out.
+function addBattersEye(scene) {
+  const points = [];
+  for (const { a, b } of wallSegments().filter((seg) => seg.battersEye)) {
+    // A front lip, tall enough to hide the lit ribbon, then a slope just above the seats.
+    const lines = [[0, -0.1, 0], [0, -0.1, 0.85], [1, 0, 0.1]];
+    for (let i = 0; i < 2; i++) {
+      const [p, q] = [a, b].map((c) => standsPoint(c, ...lines[i]));
+      const [s, r] = [a, b].map((c) => standsPoint(c, ...lines[i + 1]));
+      for (const v of [p, q, r, p, r, s]) points.push(v.x, v.y, v.z);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: '#0f2a20', side: THREE.DoubleSide })));
 }
 
 function addTowers(scene) {

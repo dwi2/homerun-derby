@@ -46,7 +46,7 @@ async function start() {
   const effects = createEffects(scene);
   const audio = createAudio();
   const aim = createAim(scene, camera);
-  const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.75 };
+  const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.6 }; // mid-zone
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(CONFIG.ball.radius, 24, 16),
     new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }),
@@ -75,6 +75,7 @@ async function start() {
     }
     else clock.resume(performance.now());
     audio.pause(on);
+    audio.music(on);
     hud.showPause(on);
   }
 
@@ -108,7 +109,10 @@ async function start() {
       audio.react(crowdReaction(event.result));
       hud.showResult(event.result, session.swingInfo);
     }
-    if (event.type === 'roundOver') hud.showSummary(event.round, storage.saveRound(event.round));
+    if (event.type === 'roundOver') {
+      hud.showSummary(event.round, storage.saveRound(event.round));
+      audio.music(true);
+    }
   }
 
   function drawBall(alpha) {
@@ -162,6 +166,7 @@ async function start() {
     stadium.showScore(session.round);
     effects.trail(null);
     audio.unlock();
+    audio.music(false);
     // Handy for poking at the game from the browser console.
     window.derby = { session, config: CONFIG };
   }
@@ -185,14 +190,22 @@ async function start() {
     onPause: () => setPaused(!clock.paused),
     onMute: () => hud.showMuted(audio.toggleMute()),
   }, mouse);
-  // Leaving the page pauses the round and silences the crowd, even on the menus.
+  // Browsers keep the page silent until the first click or key press, so the
+  // opening menu's music waits for one. A click on Play ball has already started
+  // the round by the time it gets here. Enter and Space on a button arrive as clicks.
+  const menuMusic = (event) => {
+    if (playing() || ['Enter', 'Space', 'Escape'].includes(event.code)) return;
+    audio.unlock();
+    audio.music(true);
+  };
+  window.addEventListener('click', menuMusic);
+  window.addEventListener('keydown', menuMusic);
+  // Leaving the page pauses the round and silences everything, even on the menus.
   const leave = () => {
     setPaused(true);
-    audio.pause(true);
+    audio.leave(true);
   };
-  const comeBack = () => {
-    if (!clock.paused) audio.pause(false);
-  };
+  const comeBack = () => audio.leave(false);
   window.addEventListener('blur', leave);
   window.addEventListener('focus', comeBack);
   document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));

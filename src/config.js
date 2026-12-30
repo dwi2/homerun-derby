@@ -10,6 +10,9 @@ export const CONFIG = {
   outsPerRound: 10,
   step: 1 / 240,
   gravity: 9.81,
+  // The camera while batting, for a right-hander. Lower makes breaking balls
+  // stand out more, but flattens every pitch. fov is in degrees.
+  battingView: { pos: { x: 0.25, y: 1.15, z: 4.5 }, look: { x: 0, y: 0.95, z: -12 }, fov: 42 },
   // Seconds.
   timing: {
     maxFrame: 0.1,
@@ -39,6 +42,9 @@ export const CONFIG = {
     rise: 13,
     rows: 15,
   },
+  // The plain dark section in centre field that the pitch is seen against.
+  // Wall panels whose middle is within halfWidth of centre belong to it.
+  battersEye: { halfWidth: 16 },
   bounce: { ball: 0.5, rollingDamping: 0.6 },
   zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
 

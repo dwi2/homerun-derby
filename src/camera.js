@@ -1,7 +1,9 @@
 import { Vector3 } from 'three';
 import { foulOffset } from './ballpark.js';
+import { CONFIG } from './config.js';
 
-const PLATE = { pos: new Vector3(0.25, 1.95, 4.5), look: new Vector3(0, 0.75, -12), fov: 42 };
+const { pos, look: lookAt, fov: plateFov } = CONFIG.battingView;
+const PLATE = { pos: new Vector3(pos.x, pos.y, pos.z), look: new Vector3(lookAt.x, lookAt.y, lookAt.z), fov: plateFov };
 
 const KICK = { seconds: 0.3, size: 0.07 }; // metres
 

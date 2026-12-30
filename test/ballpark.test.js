@@ -63,3 +63,10 @@ test('dugouts stand in foul ground, on both sides, inside the wall', () => {
     assert.ok(Math.abs(back - CONFIG.foulGround.width) < 0.01);
   }
 });
+
+test("the batter's eye is the four wall panels in centre field", () => {
+  const eye = wallSegments().filter((s) => s.battersEye);
+  assert.equal(eye.length, 4);
+  assert.ok(eye.every((s) => !s.foul && s.z < -100));
+  assert.ok(Math.abs(eye.reduce((sum, s) => sum + s.x, 0)) < 1e-6);
+});
