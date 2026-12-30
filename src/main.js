@@ -15,7 +15,7 @@ try {
 
 async function start() {
   // Loaded here so that a failure reaches the message above.
-  const [THREE, { CONFIG }, { isCrushed }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig }, { createAim }, { createEffects }, { createAudio }, { crowdReaction }] =
+  const [THREE, { CONFIG }, { isCrushed }, { createPhysics }, { createSession }, { createClock }, { createInput }, { createStadium }, { createPlayers }, { createCameraRig, metresPerPixel }, { createAim }, { createEffects }, { createAudio }, { crowdReaction }, { createDragBat }, { createQuality }] =
     await Promise.all([
       import('three'),
       import('./config.js'),
@@ -31,6 +31,8 @@ async function start() {
       import('./effects.js'),
       import('./audio.js'),
       import('./crowdvoice.js'),
+      import('./dragbat.js'),
+      import('./quality.js'),
     ]);
 
   const physics = await createPhysics();
@@ -47,6 +49,17 @@ async function start() {
   const audio = createAudio();
   const aim = createAim(scene, camera);
   const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.6 }; // mid-zone
+  const dragBat = createDragBat();
+  let touching = false; // whether a finger, not the mouse, last placed the bat
+  const cursor = () => (touching ? dragBat.pos : aim.cursorAt(mouse.x, mouse.y));
+  let pixelRatio = 2; // at most
+  const quality = createQuality(3, (level) => {
+    if (level === 3) stadium.dropShadows();
+    else {
+      pixelRatio = level === 1 ? 1.5 : 1;
+      resize();
+    }
+  });
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(CONFIG.ball.radius, 24, 16),
     new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }),
@@ -61,15 +74,15 @@ async function start() {
   const playing = () => session !== null && session.phase !== 'over';
 
   function resize() {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatio));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    rig.resize(window.innerWidth, window.innerHeight);
   }
 
   function setPaused(on) {
     if (!playing() || on === clock.paused) return;
     if (on) {
+      input.cancelDrag();
       clock.pause();
       document.body.classList.remove('aiming'); // bring the pointer back for the menu
     }
@@ -129,6 +142,7 @@ async function start() {
 
   function frame(now) {
     const dt = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
+    quality.frame((now - lastFrame) / 1000);
     lastFrame = now;
     if (playing()) {
       let steps = clock.advance(now);
@@ -153,7 +167,7 @@ async function start() {
       const aiming = batting && session.round.mode === 'aim';
       const review = playing() ? session.pitchReview : null;
       // Once you swing, the bat stays where you swung it.
-      const bat = review?.bat ?? (aiming ? session.swingInfo?.cursor ?? aim.cursorAt(mouse.x, mouse.y) : null);
+      const bat = review?.bat ?? (aiming ? session.swingInfo?.cursor ?? cursor() : null);
       aim.update({ showZone: batting || Boolean(review), bat, ball: review?.ball }, bats);
       document.body.classList.toggle('aiming', aiming);
     }
@@ -162,6 +176,8 @@ async function start() {
   }
 
   function startRound({ mode, difficulty, bats, throws }) {
+    dragBat.reset();
+    input.cancelDrag();
     rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
     session = createSession({ physics, mode, difficulty, bats, throws, rng: Math.random });
@@ -196,16 +212,34 @@ async function start() {
     hud.showTitle();
   });
   hud.onResume(() => setPaused(false));
-  createInput(window, {
-    onSwing: (eventMs, x, y) => {
-      if (playing() && !clock.paused) {
-        const swung = session.swing(clock.simTimeAt(eventMs), aim.cursorAt(x, y));
-        if (swung) audio.whoosh();
-      }
+  hud.onPauseButton(() => setPaused(!clock.paused));
+  const toggleSound = () => hud.showMuted(audio.toggleMute());
+  hud.onSoundButton(toggleSound);
+  function swingAt(simTime) {
+    if (session.swing(simTime, cursor())) audio.whoosh();
+  }
+  const input = createInput(window, {
+    onSwing: (eventMs) => {
+      if (playing() && !clock.paused) swingAt(clock.simTimeAt(eventMs));
     },
-    onMove: (x, y) => Object.assign(mouse, { x, y }),
+    onMove: (x, y) => {
+      touching = false;
+      Object.assign(mouse, { x, y });
+    },
+    aims: () => playing() && session.round.mode === 'aim',
+    onDrag: (dx, dy) => {
+      touching = true;
+      if (!clock.paused) dragBat.move(dx, dy, metresPerPixel(window.innerWidth, window.innerHeight));
+    },
+    onRelease: (eventMs) => {
+      touching = true;
+      if (!playing() || clock.paused) return;
+      // Once the ball has arrived the swing couldn't connect, so holding on lets a pitch go.
+      const simTime = clock.simTimeAt(eventMs);
+      if (simTime < session.arrivalTime) swingAt(simTime);
+    },
     onPause: () => setPaused(!clock.paused),
-    onMute: () => hud.showMuted(audio.toggleMute()),
+    onMute: toggleSound,
   }, mouse);
   // Browsers keep the page silent until the first click or key press, so the
   // opening menu's music waits for one. A click on Play ball has already started
@@ -227,6 +261,10 @@ async function start() {
   window.addEventListener('focus', comeBack);
   document.addEventListener('visibilitychange', () => (document.hidden ? leave() : comeBack()));
   window.addEventListener('resize', resize);
+  // Holding a finger down is for aiming, not for the browser's menu.
+  renderer.domElement.addEventListener('contextmenu', (event) => {
+    if (event.pointerType !== 'mouse') event.preventDefault();
+  });
 
   resize();
   hud.showTitle();

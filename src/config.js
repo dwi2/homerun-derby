@@ -13,6 +13,13 @@ export const CONFIG = {
   // The camera while batting, for a right-hander. Lower makes breaking balls
   // stand out more, but flattens every pitch. fov is in degrees.
   battingView: { pos: { x: 0.25, y: 1.15, z: 4.5 }, look: { x: 0, y: 0.95, z: -12 }, fov: 42 },
+  // Fitting the batting view to phones. halfWidth: metres either side of the
+  // camera, at the plate, that an upright phone must show. Windows shorter than
+  // shortHeight pixels are phones on their side, and use shortFov.
+  phoneView: { halfWidth: 1.5, shortHeight: 480, shortFov: 36 },
+  // sensitivity: how far the bat moves for a finger. 1 is exactly as far.
+  // margin: metres outside the strike zone the bat can be dragged.
+  touch: { sensitivity: 1, margin: 0.3 },
   // Seconds.
   timing: {
     maxFrame: 0.1,

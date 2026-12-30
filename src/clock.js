@@ -27,7 +27,10 @@ export function createClock() {
     // Game time of an input event, which usually lands between frames.
     simTimeAt(eventMs) {
       if (last === null) return simTime;
-      const elapsed = Math.min(CONFIG.timing.maxFrame, (eventMs - last) / 1000);
+      // Game time skips most of a long stall, so an event from inside one can't
+      // be dated back by all of it either.
+      const { maxFrame } = CONFIG.timing;
+      const elapsed = Math.min(maxFrame, Math.max(-maxFrame, (eventMs - last) / 1000));
       return simTime + (holdLeft ? Math.max(0, elapsed - holdLeft) : elapsed);
     },
 

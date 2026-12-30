@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Home Run Derby</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
@@ -26,6 +26,10 @@
       <div><dt>Best</dt><dd id="best">0</dd></div>
     </dl>
     <p id="mode-label"></p>
+    <div id="touch-buttons">
+      <button class="sound" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+      <button id="pause-button" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></svg></button>
+    </div>
     <p id="result" role="status"></p>
     <dl id="readout" hidden>
       <div><dt>Exit velocity</dt><dd id="exit-velocity"></dd></div>
@@ -37,14 +41,17 @@
   <p id="muted" hidden>Sound off</p>
 
   <section id="menu" class="panel" hidden>
+    <div class="intro">
     <h1 id="menu-title">Home Run Derby</h1>
     <p id="menu-text"></p>
+    </div>
+    <div class="settings">
     <fieldset id="modes">
       <legend>Batting</legend>
       <label><input type="radio" name="mode" value="timing" checked>
-        <span><b>Timing</b> Click just before the ball reaches the plate.</span></label>
+        <span><b>Timing</b> <i class="for-mouse">Click</i><i class="for-touch">Tap</i> just before the ball reaches the plate.</span></label>
       <label><input type="radio" name="mode" value="aim">
-        <span><b>Aim + timing</b> Also place the bat with the mouse. Aim just under the ball for lift.</span></label>
+        <span><b>Aim + timing</b> <i class="for-mouse">Also place the bat with the mouse.</i><i class="for-touch">Drag to place the bat, lift your finger to swing.</i> Aim just under the ball for lift.</span></label>
     </fieldset>
     <div class="options">
     <fieldset id="levels">
@@ -64,9 +71,13 @@
       <label><input type="radio" name="throws" value="right" checked><span>Right</span></label>
     </fieldset>
     </div>
+    </div>
+    <div class="go">
     <p id="menu-best"></p>
     <button id="start" type="button">Play ball</button>
-    <p class="keys">Click or Space swings. Esc pauses. M mutes.</p>
+    <p class="keys for-mouse">Click or Space swings. Esc pauses. M mutes.</p>
+    <button type="button" class="secondary sound sound-row for-touch" aria-pressed="true">Sound <span class="on">on</span><span class="off">off</span></button>
+    </div>
   </section>
 
   <section id="pause" class="panel" hidden>
