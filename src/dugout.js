@@ -2,19 +2,18 @@ import * as THREE from 'three';
 import { dugouts } from './ballpark.js';
 import { createCheer, instancedPeople } from './cheer.js';
 
-// Same colours as the players on the field. The batter's team has the right-field side.
-const TEAMS = {
-  right: { jersey: '#f2f2ee', trousers: '#e6e6e0', cap: '#1d3b73', trim: '#3f74d6' },
-  left: { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', trim: '#c8453b' },
-};
+// Same colours as the pitcher.
+const VISITORS = { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', trim: '#c8453b' };
 const SKIN = ['#e3b592', '#c68a64', '#9a6242', '#6b4129'];
 
 export function createDugouts(scene, park) {
+  // The batter's team has the right-field side.
+  const teams = { left: VISITORS, right: park.batter };
   const cheers = {};
   for (const dugout of dugouts(park)) {
     const name = dugout.side < 0 ? 'left' : 'right';
-    addShelter(scene, dugout, TEAMS[name].trim);
-    cheers[name] = addTeam(scene, dugout, TEAMS[name]);
+    addShelter(scene, dugout, teams[name].trim);
+    cheers[name] = addTeam(scene, dugout, teams[name]);
   }
   return {
     celebrate: () => cheers.right.cheer(),

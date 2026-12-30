@@ -45,6 +45,7 @@ From published figures: 325 ft down the lines, 380 to the gaps, 400 to centre. T
 - **Centre:** a plain dark backdrop on a green base, wide enough that every pitch is seen against it from both sides of the plate. The big screen stands just to its right and shows the score.
 - **Infield:** two decks of mostly blue seats, a lit ribbon between them, and a white scalloped canopy on white columns.
 - **Beyond:** a row of flagpoles with plain blue flags, trees, single-mast floodlights, and a skyline of apartment blocks with lit windows.
+- **Batter:** (added later, at the user's request) dressed after the Guardians' home uniform: white with blue pinstripes, blue cuffs and cap, navy number. No logos or wordmarks. The right-field dugout matches.
 - Night, with the same light on the field as Derby Park, so the ball is as easy to see.
 
 ## Building it

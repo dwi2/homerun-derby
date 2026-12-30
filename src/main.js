@@ -46,7 +46,7 @@ async function start() {
   const rig = createCameraRig(camera);
   const stadium = createStadium(scene, units);
   stadium.show(hud.chosenPark());
-  const players = createPlayers(scene);
+  const players = createPlayers(scene, hud.chosenPark());
   const effects = createEffects(scene);
   const audio = createAudio();
   const aim = createAim(scene, camera);
@@ -231,6 +231,7 @@ async function start() {
   hud.onPark((park) => {
     tourTime = 0;
     stadium.show(park);
+    players.dressFor(park);
   });
   hud.onResume(() => setPaused(false));
   hud.onPauseButton(() => setPaused(!clock.paused));
