@@ -59,3 +59,13 @@ test('blocked storage never breaks the game, and bests last for the visit', () =
     assert.equal(storage.getBest('timing', 'normal').homers, 3);
   }
 });
+
+test('each stadium has its own best, and scores from before the choice belong to Derby Park', () => {
+  const store = memory({ 'homerun-derby-bests': '{"timing-normal":{"homers":5,"longestFt":440}}' });
+  const storage = createStorage(() => store);
+  assert.equal(storage.getBest('timing', 'normal', 'derby').homers, 5);
+  assert.deepEqual(storage.getBest('timing', 'normal', 'xinzhuang'), none);
+  assert.equal(storage.saveRound(round({ park: 'xinzhuang' })), true);
+  assert.equal(storage.getBest('timing', 'normal', 'xinzhuang').homers, 3);
+  assert.equal(storage.getBest('timing', 'normal', 'derby').homers, 5);
+});

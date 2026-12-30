@@ -9,9 +9,9 @@ const TEAMS = {
 };
 const SKIN = ['#e3b592', '#c68a64', '#9a6242', '#6b4129'];
 
-export function createDugouts(scene) {
+export function createDugouts(scene, park) {
   const cheers = {};
-  for (const dugout of dugouts()) {
+  for (const dugout of dugouts(park)) {
     const name = dugout.side < 0 ? 'left' : 'right';
     addShelter(scene, dugout, TEAMS[name].trim);
     cheers[name] = addTeam(scene, dugout, TEAMS[name]);

@@ -1,10 +1,11 @@
 import { createHud } from './hud.js';
+import { PARKS } from './parks.js';
 import { createStorage } from './storage.js';
 import { unitsFor } from './units.js';
 
 const storage = createStorage(() => window.localStorage);
 const units = unitsFor(navigator.language);
-const hud = createHud(document, storage.getBest, units);
+const hud = createHud(document, storage.getBest, units, PARKS);
 
 try {
   await start();
@@ -44,6 +45,7 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
   const rig = createCameraRig(camera);
   const stadium = createStadium(scene, units);
+  stadium.show(hud.chosenPark());
   const players = createPlayers(scene);
   const effects = createEffects(scene);
   const audio = createAudio();
@@ -113,7 +115,7 @@ async function start() {
     }
     if (event.type === 'homer') {
       stadium.celebrate();
-      effects.celebrate();
+      effects.celebrate(session.park);
       audio.cheer();
     }
     if (event.type === 'result') {
@@ -140,6 +142,7 @@ async function start() {
     ball.scale.setScalar(Math.max(1, distance / 8));
   }
 
+  let tourTime = 0;
   function frame(now) {
     const dt = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
     quality.frame((now - lastFrame) / 1000);
@@ -159,7 +162,12 @@ async function start() {
       const throws = playing() ? session.throws : hud.chosenThrows();
       players.update(session, session ? session.time + (alpha - 1) * CONFIG.step : 0, bats, throws);
       drawBall(alpha);
-      rig.update(session, ball.position, dt, bats);
+      if (hud.picking()) {
+        if (!lessMotion.matches) tourTime += dt;
+        rig.tour(hud.chosenPark().tour, tourTime);
+      } else {
+        rig.update(session, ball.position, dt, bats);
+      }
       stadium.update(dt);
       effects.update(dt, ball.position);
       if (session?.phase === 'flight') effects.trail(ball.position);
@@ -180,7 +188,7 @@ async function start() {
     input.cancelDrag();
     rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
-    session = createSession({ physics, mode, difficulty, bats, throws, rng: Math.random });
+    session = createSession({ physics, park: hud.chosenPark(), mode, difficulty, bats, throws, rng: Math.random });
     hud.startRound(session.round);
     stadium.showScore(session.round);
     effects.trail(null);
@@ -199,17 +207,30 @@ async function start() {
     startRound({ mode: round.mode, difficulty: round.difficulty, bats, throws });
   });
   // Drops the round and goes back to the menu, where every setting can be changed.
-  hud.onStartOver(() => {
+  function dropRound() {
     session = null;
     clock = createClock(); // the old one is paused
-    rig.snapHome();
     stadium.showScore();
     effects.trail(null);
     audio.stopRocket();
     audio.pause(false);
     audio.music(true);
     hud.showPause(false);
-    hud.showTitle();
+    hud.resetMenu();
+  }
+  hud.onStartOver(() => {
+    dropRound();
+    rig.snapHome();
+    hud.showMenu();
+  });
+  hud.onChangePark(() => {
+    dropRound();
+    tourTime = 0;
+    hud.showParks();
+  });
+  hud.onPark((park) => {
+    tourTime = 0;
+    stadium.show(park);
   });
   hud.onResume(() => setPaused(false));
   hud.onPauseButton(() => setPaused(!clock.paused));
@@ -267,6 +288,7 @@ async function start() {
   });
 
   resize();
-  hud.showTitle();
+  hud.resetMenu();
+  hud.showParks();
   requestAnimationFrame(frame);
 }

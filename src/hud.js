@@ -5,20 +5,77 @@ const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
 const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', end: 'Off the end of the bat', hands: 'In on the hands' };
 
-// getBest(mode, difficulty) -> {homers, longestFt}
-export function createHud(root, getBest, units) {
+const SWIPE = 40; // pixels
+
+// getBest(mode, difficulty, park) -> {homers, longestFt}
+export function createHud(root, getBest, units, parks) {
   const el = (id) => root.getElementById(id);
   let best = { homers: 0, longestFt: 0 };
+  let park = parks[0];
+  let parkChanged = () => {};
 
   const chosen = (name) => root.querySelector(`input[name="${name}"]:checked`).value;
 
   function showBest() {
-    const { homers, longestFt } = getBest(chosen('mode'), chosen('difficulty'));
+    const { homers, longestFt } = getBest(chosen('mode'), chosen('difficulty'), park.id);
     el('menu-best').textContent = homers
       ? `Your best here: ${homers} ${homers === 1 ? 'homer' : 'homers'}, longest ${units.distance(longestFt)}`
       : 'No best score here yet';
   }
   el('menu').addEventListener('change', showBest);
+
+  // ---- Stadium picker ----
+
+  const picking = () => !el('parks').hidden;
+  const dots = parks.map(() => el('park-dots').appendChild(root.createElement('span')));
+
+  function showPark() {
+    const { name, localName, fence } = park;
+    const [line, centre] = [fence.lineFt, fence.centreFt].map(units.length);
+    el('park-name').textContent = name;
+    el('park-local-name').textContent = localName;
+    el('park-size').textContent = `${line} · ${centre} · ${line} ${units.lengthName}`;
+    el('menu-park').textContent = name;
+    dots.forEach((dot, i) => dot.classList.toggle('on', parks[i] === park));
+  }
+  showPark();
+
+  function step(by) {
+    park = parks[(parks.indexOf(park) + by + parks.length) % parks.length];
+    showPark();
+    parkChanged(park);
+  }
+
+  function choosePark() {
+    el('parks').hidden = true;
+    showBest();
+    el('menu').hidden = false;
+  }
+
+  el('park-before').addEventListener('click', () => step(-1));
+  el('park-after').addEventListener('click', () => step(1));
+  el('park-choose').addEventListener('click', choosePark);
+  root.addEventListener('keydown', (event) => {
+    if (!picking()) return;
+    if (event.code === 'ArrowLeft') step(-1);
+    else if (event.code === 'ArrowRight') step(1);
+    else if (event.code === 'Enter' && !event.repeat && !event.target.closest?.('button')) choosePark();
+  });
+  let swipe = null;
+  root.addEventListener('pointerdown', (event) => {
+    swipe = picking() && event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  });
+  root.addEventListener('pointerup', (event) => {
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    swipe = null;
+    // Dragging the park to the left brings in the next one.
+    if (picking() && Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) step(-Math.sign(dx));
+  });
+  root.addEventListener('pointercancel', () => {
+    swipe = null;
+  });
 
   return {
     onStart(fn) {
@@ -28,6 +85,23 @@ export function createHud(root, getBest, units) {
         el('hud').hidden = false;
         fn({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats'), throws: chosen('throws') });
       });
+    },
+
+    chosenPark: () => park,
+    picking,
+    onPark(fn) {
+      parkChanged = fn;
+    },
+    onChangePark(fn) {
+      el('change-park').addEventListener('click', () => {
+        el('change-park').blur();
+        fn();
+      });
+    },
+    showParks() {
+      el('menu').hidden = true;
+      el('hud').hidden = true;
+      el('parks').hidden = false;
     },
 
     // The menu choices, so the players can switch sides as you pick.
@@ -71,17 +145,19 @@ export function createHud(root, getBest, units) {
       });
     },
 
-    showTitle() {
+    resetMenu() {
       showBest();
       el('hud').hidden = true;
       el('menu-title').textContent = 'Home Run Derby';
       el('start').textContent = 'Play ball';
       el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;
+    },
+    showMenu() {
       el('menu').hidden = false;
     },
 
     startRound(round) {
-      best = getBest(round.mode, round.difficulty);
+      best = getBest(round.mode, round.difficulty, round.park);
       el('mode-label').textContent = `${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
       this.update(round);
       this.clearPitch();
@@ -141,6 +217,7 @@ export function createHud(root, getBest, units) {
     },
 
     showError(message) {
+      el('parks').hidden = true;
       el('menu').hidden = true;
       el('error-text').textContent = message;
       el('error').hidden = false;

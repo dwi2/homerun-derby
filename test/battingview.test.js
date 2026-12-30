@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, DEG, RPM } from '../src/config.js';
 import { stepFlight } from '../src/aero.js';
-import { standsPoint, wallSegments } from '../src/ballpark.js';
+import { fieldBoxes, standsPoint, wallSegments } from '../src/ballpark.js';
+import { PARKS } from '../src/parks.js';
 import { solveRelease } from '../src/pitching.js';
 
 const { pos: view } = CONFIG.battingView;
@@ -25,12 +26,21 @@ function behind(camera, ball, z) {
   return { x: camera.x + f * (ball.x - camera.x), y: camera.y + f * (ball.y - camera.y) };
 }
 
-test("above the wall, every pitch is seen against the batter's eye", () => {
-  const eye = wallSegments().filter((s) => s.battersEye);
-  const ends = eye.flatMap((s) => [s.a, s.b]);
-  const edge = Math.max(...ends.map((c) => standsPoint(c, 0).x));
-  const front = Math.max(...ends.map((c) => standsPoint(c, 0).z));
-  const back = standsPoint(ends.find((c) => c.x === 0), 1);
+// The dark backdrop: its nearest front, half its width, and its top edge.
+function battersEye(park) {
+  const { eye } = fieldBoxes(park);
+  if (eye) return { edge: eye.width / 2, front: eye.z + eye.depth / 2, back: { y: eye.y + eye.height / 2, z: eye.z } };
+  const [bank] = park.stands;
+  const ends = wallSegments(park).filter((s) => s.battersEye).flatMap((s) => [s.a, s.b]);
+  return {
+    edge: Math.max(...ends.map((c) => standsPoint(bank, c, 0).x)),
+    front: Math.max(...ends.map((c) => standsPoint(bank, c, 0).z)),
+    back: standsPoint(bank, ends.find((c) => c.x === 0), 1),
+  };
+}
+
+for (const park of PARKS) test(`above the wall, every pitch is seen against the batter's eye at ${park.name}`, () => {
+  const { edge, front, back } = battersEye(park);
   const { halfWidth, bottom, top } = CONFIG.zone;
   let checked = 0;
 
@@ -43,7 +53,7 @@ test("above the wall, every pitch is seen against the batter's eye", () => {
               for (const ball of pitchPath(type, { x, y }, mph * level.pitchSpeed)) {
                 for (const side of [-1, 1]) {
                   const camera = { ...view, x: side * view.x };
-                  if (behind(camera, ball, front).y < CONFIG.fence.height) continue;
+                  if (behind(camera, ball, front).y < park.fence.height) continue;
                   checked++;
                   const label = `${mode} ${type} to ${x}, ${y}, ball at z ${ball.z}`;
                   assert.ok(Math.abs(behind(camera, ball, front).x) < edge, `beside it: ${label}`);

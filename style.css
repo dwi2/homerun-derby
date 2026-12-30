@@ -33,7 +33,7 @@ dd { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
 h1 { font-size: 52px; line-height: 1; }
 h2 { font-size: 34px; }
 .panel p { margin-top: 12px; line-height: 1.45; }
-fieldset { border: 0; padding: 0; margin: 24px 0 0; display: grid; gap: 8px; }
+fieldset { border: 0; padding: 0; margin: 20px 0 0; display: grid; gap: 8px; }
 legend { padding: 0 0 8px; }
 label { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 label:has(:checked) { border-color: var(--accent); }
@@ -51,6 +51,23 @@ button.secondary:hover { background: #f4f1e61a; }
 #menu-best { color: var(--accent); }
 .aiming { cursor: none; }
 .keys { font-size: 15px; opacity: .8; }
+
+/* Stadium picker: the park fills the window, with the choice along the bottom. */
+#parks { position: fixed; inset: 0; pointer-events: none; text-align: center; }
+#parks h1 { margin-top: max(28px, env(safe-area-inset-top)); text-shadow: 0 2px 14px #000c; }
+.card { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 12px; padding: 18px; background: var(--board); border-radius: 6px; pointer-events: auto; }
+.park { min-height: 92px; }
+#park-local-name { min-height: 1.3em; opacity: .85; }
+#park-size { margin-top: 4px; color: var(--accent); font-size: 18px; font-variant-numeric: tabular-nums; }
+#park-before, #park-after { margin: 0; width: 56px; height: 64px; padding: 0 0 8px; background: none; color: var(--ink); font-size: 48px; line-height: 1; box-shadow: inset 0 0 0 1px var(--line); }
+#park-before:hover, #park-after:hover { background: #f4f1e61a; }
+#park-dots { grid-column: 1 / -1; display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+#park-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+#park-dots .on { background: var(--accent); }
+#park-choose { grid-column: 1 / -1; margin-top: 14px; }
+.park-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.park-row b { font-size: 20px; white-space: nowrap; }
+.park-row button.secondary { margin: 0; width: auto; padding: 8px 14px; font-size: 16px; white-space: nowrap; }
 
 label i { font-style: normal; }
 .for-touch, #touch-buttons { display: none; }
@@ -103,6 +120,14 @@ label i { font-style: normal; }
   .go #menu-best { grid-column: 1 / -1; }
   .go .sound-row { margin-top: 12px; padding: 9px 14px; font-size: 16px; }
 
+  .park-row { margin-top: 8px; }
+  .park-row b { font-size: 16px; }
+  .park-row button.secondary { padding: 7px 10px; font-size: 14px; }
+  .park h2 { font-size: 22px; white-space: nowrap; }
+  .card { bottom: max(12px, env(safe-area-inset-bottom)); padding: 12px; }
+  .park { min-height: 74px; }
+  .park p { margin: 0; }
+
   /* Only the settings scroll, so Play ball is always there. */
   #menu { display: flex; flex-direction: column; overflow: hidden; }
   .intro, .go { flex: none; }
@@ -110,6 +135,9 @@ label i { font-style: normal; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   #menu { display: grid; width: min(760px, calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)))); grid-template-columns: 2fr 3fr; grid-template-rows: auto minmax(0, 1fr); gap: 0 24px; }
+  #parks h1 { margin-top: 12px; font-size: 26px; }
+  #park-choose { margin-top: 8px; }
+  #park-dots { margin-top: 4px; }
   .settings { grid-column: 2; grid-row: 1 / 3; max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); }
   .settings fieldset { margin-top: 8px; gap: 5px; }
   .settings fieldset:first-child { margin-top: 0; }

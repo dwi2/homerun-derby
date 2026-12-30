@@ -19,6 +19,7 @@ export function metresPerPixel(width, height) {
   return (2 * pos.z * Math.tan((homeFov(width, height) * DEG) / 2)) / height;
 }
 
+const TOUR = { seconds: 26, fov: 50, widest: 72 }; // there and back
 const KICK = { seconds: 0.3, size: 0.07 }; // metres
 
 export function createCameraRig(camera) {
@@ -28,6 +29,7 @@ export function createCameraRig(camera) {
   const rest = new Vector3(); // where the camera is, ignoring any kick
   let kickLeft = 0;
   let fovAtHome = plateFov;
+  let aspect = 1;
 
   function snapHome() {
     kickLeft = 0;
@@ -45,7 +47,8 @@ export function createCameraRig(camera) {
 
     resize(width, height) {
       fovAtHome = homeFov(width, height);
-      camera.aspect = width / height;
+      aspect = width / height;
+      camera.aspect = aspect;
       camera.fov = fovAtHome;
       camera.updateProjectionMatrix();
     },
@@ -53,6 +56,18 @@ export function createCameraRig(camera) {
     // A jolt when the ball is crushed.
     kick() {
       kickLeft = 1;
+    },
+
+    // Drifts over a park, for the stadium picker. time in seconds.
+    tour({ from, to }, time) {
+      const f = 0.5 - 0.5 * Math.cos((time * 2 * Math.PI) / TOUR.seconds);
+      rest.set(...from.pos).lerp(wantPos.set(...to.pos), f);
+      look.set(...from.look).lerp(wantLook.set(...to.look), f);
+      camera.position.copy(rest);
+      // Wider on an upright phone, so there is something to see.
+      camera.fov = Math.min(TOUR.widest, Math.max(TOUR.fov, TOUR.fov / Math.sqrt(aspect)));
+      camera.lookAt(look);
+      camera.updateProjectionMatrix();
     },
 
     update(session, ballPos, dt, bats) {

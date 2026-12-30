@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CONFIG, FT } from '../src/config.js';
 import { stepFlight } from '../src/aero.js';
 import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/field.js';
+import { DERBY } from '../src/parks.js';
 import { aimOffsets, isCrushed, launchState, resolveContact, timingOffsets } from '../src/contact.js';
 import { gaussian, seeded } from './helpers.js';
 
@@ -55,7 +56,7 @@ function homerRate(timingSd, level = CONFIG.difficulty.hard) {
     let event = null;
     while (!event && state.pos.y > CONFIG.ball.radius) {
       const next = stepFlight(state, CONFIG.step);
-      event = fenceEvent(state.pos, next.pos);
+      event = fenceEvent(DERBY, state.pos, next.pos);
       state = next;
     }
     if (event === 'homer' || event === 'pole') homers++;
@@ -135,13 +136,13 @@ for (const mode of ['timing', 'aim']) {
       while (!crossed && ball.pos.y > 0) {
         const prev = ball.pos;
         ball = stepFlight(ball, CONFIG.step);
-        crossed = fenceEvent(prev, ball.pos);
+        crossed = fenceEvent(DERBY, prev, ball.pos);
       }
       if (crossed === 'homer' || crossed === 'pole') {
         homers++;
         continue;
       }
-      const shortFt = (fenceDistance(sprayDeg(ball.pos)) - Math.hypot(ball.pos.x, ball.pos.z)) / FT;
+      const shortFt = (fenceDistance(DERBY, sprayDeg(ball.pos)) - Math.hypot(ball.pos.x, ball.pos.z)) / FT;
       assert.ok(isFair(ball.pos) && shortFt < 30, `${shortFt} ft short`);
     }
     const share = homers / crushed;

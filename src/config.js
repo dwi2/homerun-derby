@@ -1,4 +1,4 @@
-// Every number worth tinkering with lives here.
+// Every number worth tinkering with lives here, except the stadiums' (see parks.js).
 // Metres, seconds and radians unless a name says otherwise.
 
 export const MPH = 0.44704;
@@ -36,23 +36,6 @@ export const CONFIG = {
   // Lower cd = longer homers.
   air: { density: 1.2, cd: 0.39 },
 
-  fence: { centreFt: 400, lineFt: 330, height: 3, poleHeight: 12, poleHitRadius: 0.3 },
-  // Foul territory: how far the side walls are from the foul lines, and the
-  // backstop from home plate.
-  foulGround: { width: 17, backstop: 18, wallHeight: 1.3 },
-  // along: distance from home plate, measured down the foul line.
-  dugout: { along: 21, length: 20, depth: 2.8, height: 2.3 },
-  // gap: from the wall to the first row.
-  stands: {
-    fair: { gap: 4, startHeight: 3 },
-    foul: { gap: 0.8, startHeight: 1.6 },
-    depth: 26,
-    rise: 13,
-    rows: 15,
-  },
-  // The plain dark section in centre field that the pitch is seen against.
-  // Wall panels whose middle is within halfWidth of centre belong to it.
-  battersEye: { halfWidth: 16 },
   bounce: { ball: 0.5, rollingDamping: 0.6 },
   zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
 

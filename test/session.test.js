@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
+import { XINZHUANG } from '../src/parks.js';
 import { createPhysics } from '../src/physics.js';
 import { createSession } from '../src/session.js';
 import { seeded } from './helpers.js';
@@ -138,6 +139,13 @@ test('the round uses the chosen pitcher, right-handed by default', () => {
   runUntil(session, inPhase('windup'));
   assert.equal(session.ballPos.x, -CONFIG.release.x);
   assert.ok(Math.abs(find(playPitch(session, 0), 'contact').hit.sprayDeg) < 1);
+});
+
+test('a round is played in the chosen park', () => {
+  const session = createSession({ physics, park: XINZHUANG, mode: 'timing', difficulty: 'hard', rng: seeded(1) });
+  assert.equal(session.park, XINZHUANG);
+  assert.equal(session.round.park, 'xinzhuang');
+  assert.equal(newSession().round.park, 'derby');
 });
 
 test('a well-timed miss says where the bat went', () => {

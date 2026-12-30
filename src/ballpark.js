@@ -1,7 +1,7 @@
-import { CONFIG, DEG } from './config.js';
+import { DEG } from './config.js';
 import { fenceDistance } from './field.js';
 
-// The shape of the park, shared by the physics and the graphics.
+// The shape of a park (see parks.js), shared by the physics and the graphics.
 
 const S = Math.SQRT1_2;
 
@@ -18,9 +18,9 @@ function besideLine(side, along, offset) {
 // Corners of the wall, going round from behind home plate, up the left side,
 // across the outfield and back down the right side.
 // out: the direction away from the field, sized so offset walls stay parallel.
-export function wallOutline() {
-  const { width, backstop } = CONFIG.foulGround;
-  const pole = fenceDistance(45);
+export function wallOutline(park) {
+  const { width, backstop } = park.foulGround;
+  const pole = fenceDistance(park, 45);
   const side = (sign) => [
     [pole - 9, width * 0.4], [pole - 24, width * 0.7], [pole - 44, width * 0.93], [38, width], [23, width], [6, width],
   ].map(([along, offset]) => besideLine(sign, along, offset));
@@ -35,7 +35,7 @@ export function wallOutline() {
   const steps = 24;
   for (let i = 0; i <= steps; i++) {
     const deg = -45 + (90 * i) / steps;
-    const d = fenceDistance(deg);
+    const d = fenceDistance(park, deg);
     fair.push({ x: d * Math.sin(deg * DEG), z: -d * Math.cos(deg * DEG) });
   }
 
@@ -61,8 +61,8 @@ function outward(a, b) {
 }
 
 // The wall as straight pieces. yaw turns local -z to face outward.
-export function wallSegments() {
-  const outline = wallOutline();
+export function wallSegments(park) {
+  const outline = wallOutline(park);
   return outline.map((a, i) => {
     const b = outline[(i + 1) % outline.length];
     const foul = a.foul || b.foul;
@@ -71,32 +71,102 @@ export function wallSegments() {
       a,
       b,
       foul,
-      battersEye: !foul && Math.abs(x) < CONFIG.battersEye.halfWidth,
+      battersEye: !foul && Math.abs(x) < park.battersEye.halfWidth,
       x,
       z: (a.z + b.z) / 2,
       length: Math.hypot(b.x - a.x, b.z - a.z),
       yaw: -Math.atan2(b.z - a.z, b.x - a.x),
       out: outward(a, b),
-      height: foul ? CONFIG.foulGround.wallHeight : CONFIG.fence.height,
+      height: foul ? park.foulGround.wallHeight : park.fence.height,
     };
   });
 }
 
-// Where the seats start behind a corner of the wall. They sit lower and closer in foul ground.
-export const standsAt = (corner) => (corner.foul ? CONFIG.stands.foul : CONFIG.stands.fair);
+// Where a bank of seats starts behind a corner of the wall. It can sit lower and closer in foul ground.
+export const standsAt = (bank, corner) => (corner.foul ? bank.foul : bank.fair);
 
-// A point in the stands: f runs from 0 (front row) to 1 (back row).
-export function standsPoint(corner, f, extraOut = 0, extraUp = 0) {
-  const { gap, startHeight } = standsAt(corner);
-  const { depth, rise } = CONFIG.stands;
-  const out = gap + depth * f + extraOut;
-  return { x: corner.x + corner.out.x * out, y: startHeight + rise * f + extraUp, z: corner.z + corner.out.z * out };
+// A point in a bank of seats: f runs from 0 (front row) to 1 (back row).
+export function standsPoint(bank, corner, f, extraOut = 0, extraUp = 0) {
+  const { gap, startHeight } = standsAt(bank, corner);
+  return behind(corner, gap + bank.depth * f + extraOut, startHeight + bank.rise * f + extraUp);
+}
+
+// A point `out` metres behind a corner of the wall.
+export function behind(corner, out, y) {
+  return { x: corner.x + corner.out.x * out, y, z: corner.z + corner.out.z * out };
+}
+
+// The pieces of wall in foul ground up to a distance down the lines.
+export function foulSegments(park, upTo) {
+  const near = (corner) => corner.foul && (Math.abs(corner.x) - corner.z) * S <= upTo;
+  return wallSegments(park).filter(({ a, b }) => near(a) && near(b));
+}
+
+// The pieces of wall that a bank of seats stands behind.
+export function bankSegments(park, bank) {
+  if (bank.on === 'all') return wallSegments(park);
+  if (bank.on === 'foul') return foulSegments(park, bank.upTo);
+  return wallSegments(park).filter((seg) => !seg.foul && !seg.battersEye);
+}
+
+// The scalloped roof: one arch after another. Returns triangles as flat [x, y, z, ...].
+export function canopyTriangles(park) {
+  const { from, to, height, arch, tilt } = park.canopy;
+  const across = 8;
+  const deep = 3;
+  const points = [];
+  for (const bay of canopyBays(park)) {
+    const at = (i, j) => {
+      const u = i / across;
+      const out = from + ((to - from) * j) / deep;
+      // Lifted at the front, so it opens toward the field.
+      const y = height + arch * Math.sin(u * Math.PI) + tilt * (1 - j / deep);
+      return bay.at(u, out, y);
+    };
+    for (let i = 0; i < across; i++) {
+      for (let j = 0; j < deep; j++) {
+        const [p, q, r, s] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+        for (const v of [p, q, r, p, r, s]) points.push(v.x, v.y, v.z);
+      }
+    }
+  }
+  return points;
+}
+
+// at(u, out, y): u runs from 0 to 1 along the bay.
+export function canopyBays(park) {
+  const { upTo, bay } = park.canopy;
+  return foulSegments(park, upTo).flatMap(({ a, b }) => {
+    const length = Math.hypot(b.x + b.out.x * 15 - a.x - a.out.x * 15, b.z + b.out.z * 15 - a.z - a.out.z * 15);
+    const count = Math.max(1, Math.round(length / bay));
+    return Array.from({ length: count }, (_, n) => ({
+      at(u, out, y) {
+        const f = (n + u) / count;
+        const [p, q] = [behind(a, out, y), behind(b, out, y)];
+        return { x: p.x + (q.x - p.x) * f, y, z: p.z + (q.z - p.z) * f };
+      },
+    }));
+  });
+}
+
+// Upright boxes behind the fence: the batter's eye and the big screen, where a
+// park has them. yaw turns local +z to face home.
+export function fieldBoxes(park) {
+  const { battersEye: eye, screen } = park;
+  const boxes = {};
+  if (eye.top) {
+    const depth = 0.8;
+    const z = -(fenceDistance(park, 0) + eye.out + depth / 2);
+    boxes.eye = { x: 0, y: eye.top / 2, z, width: eye.width, height: eye.top, depth, yaw: 0 };
+  }
+  if (screen) boxes.screen = { ...screen, depth: 1, yaw: Math.atan2(-screen.x, -screen.z) };
+  return boxes;
 }
 
 // yaw turns local +z to face the field.
-export function dugouts() {
-  const { width } = CONFIG.foulGround;
-  const { along, length, depth, height } = CONFIG.dugout;
+export function dugouts(park) {
+  const { width } = park.foulGround;
+  const { along, length, depth, height } = park.dugout;
   return [-1, 1].map((side) => ({
     side,
     ...besideLine(side, along, width - depth / 2),

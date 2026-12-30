@@ -1,18 +1,21 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CONFIG } from './config.js';
 import { aeroAccel } from './aero.js';
-import { dugouts, standsPoint, wallSegments } from './ballpark.js';
+import { bankSegments, canopyTriangles, dugouts, fieldBoxes, standsPoint, wallSegments } from './ballpark.js';
 import { polePosition } from './field.js';
+import { DERBY } from './parks.js';
 
 const WALL_THICKNESS = 0.6;
 const ZERO = { x: 0, y: 0, z: 0 };
 
-export async function createPhysics() {
+export async function createPhysics(firstPark = DERBY) {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -CONFIG.gravity, z: 0 });
   world.timestep = CONFIG.step;
   const events = new RAPIER.EventQueue(true);
-  buildBallpark(world);
+  world.createCollider(RAPIER.ColliderDesc.cuboid(300, 1, 300).setTranslation(0, -1, 0));
+  let park = firstPark;
+  let walls = buildBallpark(world, park);
 
   const { mass, radius } = CONFIG.ball;
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true));
@@ -38,6 +41,14 @@ export async function createPhysics() {
   }
 
   return {
+    // Swaps the walls and stands for another park's.
+    setPark(next) {
+      if (next === park) return;
+      for (const collider of walls) world.removeCollider(collider, false);
+      park = next;
+      walls = buildBallpark(world, park);
+    },
+
     launch(state) {
       place(state.pos, state.vel);
       spin = state.spin;
@@ -73,13 +84,13 @@ export async function createPhysics() {
   };
 }
 
-function buildBallpark(world) {
-  const { poleHeight } = CONFIG.fence;
-  const add = (desc) => world.createCollider(desc);
+// Returns everything it adds.
+function buildBallpark(world, park) {
+  const { poleHeight } = park.fence;
+  const added = [];
+  const add = (desc) => added.push(world.createCollider(desc));
 
-  add(RAPIER.ColliderDesc.cuboid(300, 1, 300).setTranslation(0, -1, 0));
-
-  const segments = wallSegments();
+  const segments = wallSegments(park);
   for (const seg of segments) {
     const offset = WALL_THICKNESS / 2;
     add(
@@ -89,19 +100,30 @@ function buildBallpark(world) {
     );
   }
 
-  // The stands: one sloping surface, from the front row to the back wall.
-  const points = [];
-  const triangles = [];
-  for (const seg of segments) {
-    const first = points.length / 3;
-    const corners = [standsPoint(seg.a, 0), standsPoint(seg.b, 0), standsPoint(seg.b, 1), standsPoint(seg.a, 1)];
-    for (const p of corners) points.push(p.x, p.y, p.z);
-    triangles.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  // Each bank of seats: one sloping surface, from the front row to the back.
+  const surface = (points) => {
+    const corners = new Uint32Array(points.length / 3).map((_, i) => i);
+    add(RAPIER.ColliderDesc.trimesh(new Float32Array(points), corners).setRestitution(0.1));
+  };
+  for (const bank of park.stands) {
+    const points = [];
+    for (const { a, b } of bankSegments(park, bank)) {
+      const [p, q, r, s] = [standsPoint(bank, a, 0), standsPoint(bank, b, 0), standsPoint(bank, b, 1), standsPoint(bank, a, 1)];
+      for (const v of [p, q, r, p, r, s]) points.push(v.x, v.y, v.z);
+    }
+    surface(points);
   }
-  add(RAPIER.ColliderDesc.trimesh(new Float32Array(points), new Uint32Array(triangles)).setRestitution(0.1));
+  if (park.canopy) surface(canopyTriangles(park));
+  for (const box of Object.values(fieldBoxes(park))) {
+    add(
+      RAPIER.ColliderDesc.cuboid(box.width / 2, box.height / 2, box.depth / 2)
+        .setTranslation(box.x, box.y, box.z)
+        .setRotation(turn(box.yaw)),
+    );
+  }
 
   // Dugouts count as solid, as if there were a net across the front.
-  for (const d of dugouts()) {
+  for (const d of dugouts(park)) {
     add(
       RAPIER.ColliderDesc.cuboid(d.length / 2, d.height / 2, d.depth / 2)
         .setTranslation(d.x, d.height / 2, d.z)
@@ -110,9 +132,10 @@ function buildBallpark(world) {
   }
 
   for (const side of [-1, 1]) {
-    const { x, z } = polePosition(side);
+    const { x, z } = polePosition(park, side);
     add(RAPIER.ColliderDesc.cylinder(poleHeight / 2, 0.1).setTranslation(x, poleHeight / 2, z));
   }
+  return added;
 }
 
 // Quaternion for a turn about the vertical axis.
