@@ -46,7 +46,7 @@ async function start() {
   const effects = createEffects(scene);
   const audio = createAudio();
   const aim = createAim(scene, camera);
-  const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.75 };
+  const mouse = { x: window.innerWidth / 2, y: window.innerHeight * 0.6 }; // mid-zone
   const ball = new THREE.Mesh(
     new THREE.SphereGeometry(CONFIG.ball.radius, 24, 16),
     new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35 }),

@@ -66,11 +66,13 @@ export function wallSegments() {
   return outline.map((a, i) => {
     const b = outline[(i + 1) % outline.length];
     const foul = a.foul || b.foul;
+    const x = (a.x + b.x) / 2;
     return {
       a,
       b,
       foul,
-      x: (a.x + b.x) / 2,
+      battersEye: !foul && Math.abs(x) < CONFIG.battersEye.halfWidth,
+      x,
       z: (a.z + b.z) / 2,
       length: Math.hypot(b.x - a.x, b.z - a.z),
       yaw: -Math.atan2(b.z - a.z, b.x - a.x),

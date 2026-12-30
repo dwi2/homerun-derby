@@ -41,6 +41,8 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `air.cd` | Air drag. Lower means longer homers |
 | `gravity` | 1.62 is the Moon |
 | `fence`, `foulGround` | Distances and wall heights |
+| `battingView` | Camera position while batting. Lower shows more break but flattens the pitch |
+| `battersEye` | Width of the dark section in centre field behind the pitch |
 | `pitches`, `pitchSpin` | Pitch speeds, types and break |
 | `aimForgiveness` | Lower is easier in Aim mode |
 

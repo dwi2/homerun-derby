@@ -13,6 +13,7 @@ export function createCrowd(scene) {
   const bodies = [];
   const heads = [];
   for (const seg of wallSegments()) {
+    if (seg.battersEye) continue;
     for (let row = 0; row < rows; row++) {
       // Half way back on each step, standing on it.
       const drop = (-0.5 * CONFIG.stands.rise) / rows;
