@@ -17,11 +17,6 @@ const WOOD = [
 
 const mix = (weak, solid, f) => weak + (solid - weak) * f;
 
-// How much extra weight a hit carries: 0 up to about 90 mph, 1 at full strength.
-export function heaviness(strength) {
-  return Math.min(1, Math.max(0, (strength - 0.8) / 0.2));
-}
-
 // strength: 0 to 1. Returns samples between -1 and 1.
 export function batCrack(sampleRate, strength, rng = Math.random) {
   const solid = Math.min(1, Math.max(0, (strength - 0.5) / 0.5));
@@ -34,13 +29,6 @@ export function batCrack(sampleRate, strength, rng = Math.random) {
       const t = i / sampleRate;
       samples[i] += volume * Math.exp(-t / fade) * Math.sin(2 * Math.PI * pitch * t);
     }
-  }
-
-  // The thump: a low punch you feel on the hardest hits.
-  const thump = 0.9 * heaviness(strength);
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / sampleRate;
-    samples[i] += thump * Math.exp(-t / 0.018) * Math.sin(2 * Math.PI * 110 * t);
   }
 
   // The snap: about a millisecond of noise, muffled on weak contact.

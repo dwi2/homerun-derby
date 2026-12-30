@@ -1,6 +1,7 @@
-import { batCrack, heaviness, parkEcho } from './batsound.js';
+import { batCrack, parkEcho } from './batsound.js';
 import { crowdVoices } from './crowdvoice.js';
 import { renderOrgan } from './music.js';
+import { rocketLaunch } from './rocketsound.js';
 
 const VOICE_RATE = 24000; // plenty for voices, and half the work
 
@@ -10,6 +11,8 @@ export function createAudio() {
   let master = null;
   let noise = null;
   let echo = null;
+  let launch = null; // the rocket's sound, made once so a big hit never waits for it
+  let rocket = null; // {source, volume} for the last rocket
   let muted = false;
   let paused = false; // the round is paused
   let away = false; // the player is in another tab or window
@@ -54,6 +57,8 @@ export function createAudio() {
     const echoLevel = ctx.createGain();
     echoLevel.gain.value = 0.45;
     echo.connect(echoLevel).connect(master);
+
+    launch = toBuffer(rocketLaunch(VOICE_RATE), VOICE_RATE);
 
     hiss({ freq: 420, q: 0.6, loop: true }).value = 0.05; // crowd murmur
     hiss({ freq: 1100, q: 1.2, loop: true }).value = 0.012;
@@ -150,11 +155,33 @@ export function createAudio() {
       const volume = ctx.createGain();
       volume.gain.value = 1.2;
       source.connect(volume).connect(master);
-      // The hardest hits ring around the park more.
       const ring = ctx.createGain();
-      ring.gain.value = 0.7 + 0.9 * heaviness(strength);
+      ring.gain.value = 0.7;
       source.connect(ring).connect(echo);
       source.start();
+    }),
+
+    // For a hit that might well go out.
+    rocket: whenReady(() => {
+      const source = ctx.createBufferSource();
+      source.buffer = launch;
+      source.playbackRate.value = 0.95 + Math.random() * 0.1;
+      const volume = ctx.createGain();
+      volume.gain.value = 0.8;
+      source.connect(volume).connect(master);
+      const ring = ctx.createGain();
+      ring.gain.value = 0.25;
+      volume.connect(ring).connect(echo);
+      source.start();
+      rocket = { source, volume };
+    }),
+
+    // Cuts the rocket off when its round is abandoned.
+    stopRocket: whenReady(() => {
+      if (!rocket) return;
+      rocket.volume.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+      rocket.source.stop(ctx.currentTime + 0.06);
+      rocket = null;
     }),
 
     whoosh: whenReady(() => {
