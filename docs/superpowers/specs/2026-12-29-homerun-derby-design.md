@@ -31,6 +31,7 @@ A personal, just-for-fun/learning project: a home run derby that runs entirely i
 - The pitcher can be left- or right-handed (default right). A left-hander is mirrored: the release point and slider break switch sides. Best scores don't depend on this either.
 - The pause menu can also drop the round and go back to the main menu, to change the mode, difficulty, batter or pitcher. A dropped round doesn't count toward best scores.
 - Phones: touch controls and layouts for both orientations. See `2026-12-30-phone-support-design.md`.
+- A choice of stadiums. See `2026-12-30-stadium-carousel-design.md`.
 - Foul territory has seats close to the lines and behind home plate, plus a dugout with players on each side.
 
 ## Approaches considered

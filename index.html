@@ -40,10 +40,26 @@
 
   <p id="muted" hidden>Sound off</p>
 
+  <section id="parks" aria-label="Choose a stadium" hidden>
+    <h1>Home Run Derby</h1>
+    <div class="card">
+      <button id="park-before" type="button" aria-label="Previous stadium">‹</button>
+      <div class="park" aria-live="polite">
+        <h2 id="park-name"></h2>
+        <p id="park-local-name" lang="zh-Hant"></p>
+        <p id="park-size"></p>
+      </div>
+      <button id="park-after" type="button" aria-label="Next stadium">›</button>
+      <div id="park-dots" aria-hidden="true"></div>
+      <button id="park-choose" type="button">Choose</button>
+    </div>
+  </section>
+
   <section id="menu" class="panel" hidden>
     <div class="intro">
     <h1 id="menu-title">Home Run Derby</h1>
     <p id="menu-text"></p>
+    <div class="park-row"><b id="menu-park"></b><button id="change-park" type="button" class="secondary">Change stadium</button></div>
     </div>
     <div class="settings">
     <fieldset id="modes">

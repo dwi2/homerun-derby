@@ -1,4 +1,6 @@
-import { CONFIG, DEG, FT } from './config.js';
+import { DEG, FT } from './config.js';
+
+// Everything about the fence depends on the park (see parks.js).
 
 const FOUL_LINE_DEG = 45;
 
@@ -11,29 +13,29 @@ export function isFair(pos) {
   return Math.abs(sprayDeg(pos)) <= FOUL_LINE_DEG;
 }
 
-export function fenceDistance(deg) {
-  const { centreFt, lineFt } = CONFIG.fence;
+export function fenceDistance(park, deg) {
+  const { centreFt, lineFt } = park.fence;
   const t = Math.min(1, Math.abs(deg) / FOUL_LINE_DEG);
   return (centreFt - (centreFt - lineFt) * t * t) * FT;
 }
 
-export function polePosition(side) {
-  const d = fenceDistance(FOUL_LINE_DEG);
+export function polePosition(park, side) {
+  const d = fenceDistance(park, FOUL_LINE_DEG);
   return { x: side * d * Math.sin(FOUL_LINE_DEG * DEG), z: -d * Math.cos(FOUL_LINE_DEG * DEG) };
 }
 
 // How far past the fence a point is; negative means still in the park.
-function pastFence(pos) {
-  return Math.hypot(pos.x, pos.z) - fenceDistance(sprayDeg(pos));
+function pastFence(park, pos) {
+  return Math.hypot(pos.x, pos.z) - fenceDistance(park, sprayDeg(pos));
 }
 
 function lerp(a, b, f) {
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
 }
 
-function hitsPole(prev, cur, side) {
-  const { height, poleHeight, poleHitRadius } = CONFIG.fence;
-  const pole = polePosition(side);
+function hitsPole(park, prev, cur, side) {
+  const { height, poleHeight, poleHitRadius } = park.fence;
+  const pole = polePosition(park, side);
   const dx = cur.x - prev.x;
   const dz = cur.z - prev.z;
   const lengthSq = dx * dx + dz * dz;
@@ -47,14 +49,14 @@ function hitsPole(prev, cur, side) {
 }
 
 // What an airborne ball did at the fence during one step, if anything.
-export function fenceEvent(prev, cur) {
-  if (hitsPole(prev, cur, -1) || hitsPole(prev, cur, 1)) return 'pole';
+export function fenceEvent(park, prev, cur) {
+  if (hitsPole(park, prev, cur, -1) || hitsPole(park, prev, cur, 1)) return 'pole';
 
-  const before = pastFence(prev);
-  const after = pastFence(cur);
+  const before = pastFence(park, prev);
+  const after = pastFence(park, cur);
   if (before >= 0 || after < 0) return null;
 
   const crossing = lerp(prev, cur, before / (before - after));
   if (!isFair(crossing)) return null;
-  return crossing.y > CONFIG.fence.height ? 'homer' : 'wall';
+  return crossing.y > park.fence.height ? 'homer' : 'wall';
 }

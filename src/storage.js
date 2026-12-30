@@ -5,10 +5,11 @@ const NONE = { homers: 0, longestFt: 0 };
 // property throws in some privacy settings.
 export function createStorage(backend) {
   const bests = load(backend);
-  const id = (mode, difficulty) => `${mode}-${difficulty}`;
+  // The first stadium's names have no prefix, so scores from before there was a choice still count.
+  const id = (mode, difficulty, park) => (park === 'derby' ? '' : `${park}-`) + `${mode}-${difficulty}`;
 
-  function getBest(mode, difficulty) {
-    const best = bests[id(mode, difficulty)];
+  function getBest(mode, difficulty, park = 'derby') {
+    const best = bests[id(mode, difficulty, park)];
     return Number.isFinite(best?.homers) && Number.isFinite(best?.longestFt) ? best : NONE;
   }
 
@@ -16,11 +17,11 @@ export function createStorage(backend) {
     getBest,
 
     // Returns true if the round is a new best.
-    saveRound({ mode, difficulty, homers, longestFt }) {
-      const best = getBest(mode, difficulty);
+    saveRound({ mode, difficulty, park = 'derby', homers, longestFt }) {
+      const best = getBest(mode, difficulty, park);
       const better = homers > best.homers || (homers === best.homers && longestFt > best.longestFt);
       if (!homers || !better) return false;
-      bests[id(mode, difficulty)] = { homers, longestFt };
+      bests[id(mode, difficulty, park)] = { homers, longestFt };
       try {
         backend().setItem(KEY, JSON.stringify(bests));
       } catch {

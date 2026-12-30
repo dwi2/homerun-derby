@@ -234,11 +234,11 @@ function createFireworks(scene) {
   });
 
   return {
-    launch() {
+    launch(park) {
       bursts.forEach((burst, n) => {
         burst.age = -n * 0.38; // negative: still waiting to go off
         const angle = (Math.random() - 0.5) * 1.3;
-        const d = fenceDistance(0) + 45;
+        const d = fenceDistance(park, 0) + 45;
         burst.points.position.set(d * Math.sin(angle), 34 + Math.random() * 16, -d * Math.cos(angle));
         burst.points.material.color.set(COLORS[n % COLORS.length]);
         burst.points.geometry.attributes.position.array.fill(0);

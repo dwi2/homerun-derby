@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { foulOffset } from '../src/ballpark.js';
-import { CONFIG, DEG, MPH } from '../src/config.js';
+import { DEG, MPH } from '../src/config.js';
 import { simulateFlight } from '../src/aero.js';
 import { launchState } from '../src/contact.js';
 import { fenceDistance, sprayDeg } from '../src/field.js';
+import { DERBY, PARKS, XINZHUANG } from '../src/parks.js';
 import { createPhysics } from '../src/physics.js';
 
 const physics = await createPhysics();
@@ -24,9 +25,10 @@ test('Rapier flight matches the pure flight model within 1%', () => {
   assert.ok(Math.abs(remaining - expected) / expected < 0.01, `${remaining} vs ${expected}`);
 });
 
-for (const deg of [0, 20, -44]) {
-  test(`a 120 mph liner at ${deg} degrees never gets through the wall`, () => {
-    const dist = fenceDistance(deg) - 10;
+for (const park of PARKS) for (const deg of [0, 20, -44]) {
+  test(`a 120 mph liner at ${deg} degrees never gets through the wall at ${park.name}`, () => {
+    physics.setPark(park);
+    const dist = fenceDistance(park, deg) - 10;
     const speed = 120 * MPH;
     physics.launch({
       pos: { x: dist * Math.sin(deg * DEG), y: 1.5, z: -dist * Math.cos(deg * DEG) },
@@ -40,7 +42,7 @@ for (const deg of [0, 20, -44]) {
     for (let i = 0; i < 480; i++) {
       physics.step();
       const { pos } = physics.ball();
-      const past = Math.hypot(pos.x, pos.z) - fenceDistance(sprayDeg(pos));
+      const past = Math.hypot(pos.x, pos.z) - fenceDistance(park, sprayDeg(pos));
       assert.ok(past < 0.5, `${past} m past the wall`);
     }
     assert.equal(physics.touched(), true);
@@ -75,7 +77,8 @@ test('a held ball does not move', () => {
   assert.ok(Math.abs(physics.ball().pos.y - 2) < 1e-6);
 });
 
-test('a low foul liner stops at the foul-side wall', () => {
+for (const park of PARKS) test(`a low foul liner stops at the foul-side wall at ${park.name}`, () => {
+  physics.setPark(park);
   const speed = 100 * MPH;
   // Straight at the wall beyond first base, clear of the dugout.
   const along = 45;
@@ -87,16 +90,38 @@ test('a low foul liner stops at the foul-side wall', () => {
   });
   for (let i = 0; i < 480; i++) {
     physics.step();
-    assert.ok(foulOffset(physics.ball().pos) < CONFIG.foulGround.width + 0.5);
+    assert.ok(foulOffset(physics.ball().pos) < park.foulGround.width + 0.5);
   }
   assert.equal(physics.touched(), true);
 });
 
-test('a foul pop-up lands in the seats, not through them', () => {
+for (const park of PARKS) test(`a foul pop-up lands in the seats, not through them, at ${park.name}`, () => {
+  physics.setPark(park);
   physics.launch({ pos: { x: 45, y: 40, z: -5 }, vel: none, spin: none });
   for (let i = 0; i < 1200 && !physics.touched(); i++) physics.step();
   assert.equal(physics.touched(), true);
   assert.ok(physics.ball().pos.y > 2, `landed at ${physics.ball().pos.y}`);
   for (let i = 0; i < 480; i++) physics.step();
   assert.ok(physics.ball().pos.y > 0);
+});
+
+// Height of whatever a ball dropped from high above the point lands on.
+function heightAt(park, x, z) {
+  physics.setPark(park);
+  physics.launch({ pos: { x, y: 45, z }, vel: none, spin: none });
+  for (let i = 0; i < 2400 && !physics.touched(); i++) physics.step();
+  assert.equal(physics.touched(), true);
+  return physics.ball().pos.y;
+}
+
+test('changing park leaves nothing of the old one behind', () => {
+  const eye = [0, -(fenceDistance(XINZHUANG, 0) + 1.9)];
+  const before = heightAt(DERBY, ...eye);
+  assert.ok(Math.abs(heightAt(XINZHUANG, ...eye) - 13) < 0.3, "the top of Xinzhuang's batter's eye");
+  assert.ok(Math.abs(heightAt(DERBY, ...eye) - before) < 0.05);
+  assert.ok(before < 5);
+});
+
+test('fouls land on the canopy at Xinzhuang', () => {
+  assert.ok(heightAt(XINZHUANG, 0, 17 + 16) > 19);
 });

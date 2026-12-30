@@ -4,6 +4,7 @@ import { batAxes, batLean } from './bat.js';
 import { aimOffsets, launchState, resolveContact, timingOffsets } from './contact.js';
 import { fenceEvent, isFair } from './field.js';
 import { applyResult, createRound } from './game.js';
+import { DERBY } from './parks.js';
 import { choosePitch, releasePoint, solveRelease } from './pitching.js';
 
 // Which way a swing missed the ball, ignoring its timing.
@@ -17,14 +18,15 @@ function whereMissed({ dy, dx }) {
 
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
-export function createSession({ physics, mode, difficulty, bats = 'right', throws = 'right', rng }) {
+export function createSession({ physics, park = DERBY, mode, difficulty, bats = 'right', throws = 'right', rng }) {
+  physics.setPark(park);
   const level = CONFIG.difficulty[difficulty];
   const { timing } = CONFIG;
   let ticks = 0;
   let phase = null;
   let phaseStart = 0;
   let windupTime = timing.windup;
-  let round = createRound(mode, difficulty);
+  let round = createRound(mode, difficulty, park.id);
   let pitch = null;
   let release = null;
   let arrivalTime = 0;
@@ -88,7 +90,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', throw
   function tickFlight() {
     moveBall();
     const { hit } = swingInfo;
-    const crossed = fenceEvent(prevBallPos, ballPos);
+    const crossed = fenceEvent(park, prevBallPos, ballPos);
     if (crossed === 'homer' || crossed === 'pole') {
       finish({ kind: 'homer', distanceFt: simulateFlight(launched).distanceFt, hit });
     } else if (crossed || physics.touched() || now() - phaseStart >= timing.maxFlight) {
@@ -111,6 +113,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', throw
   return {
     bats,
     throws,
+    park,
 
     tick() {
       if (phase === 'over') return [];
