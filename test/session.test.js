@@ -130,6 +130,16 @@ test('the round uses the chosen batting side', () => {
   assert.ok(find(playPitch(session, -0.04), 'contact').hit.sprayDeg > 10);
 });
 
+test('the round uses the chosen pitcher, right-handed by default', () => {
+  assert.equal(newSession().throws, 'right');
+  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', throws: 'left', rng: seeded(1) });
+  assert.equal(session.throws, 'left');
+  assert.equal(session.ballPos.x, -CONFIG.release.x);
+  runUntil(session, inPhase('windup'));
+  assert.equal(session.ballPos.x, -CONFIG.release.x);
+  assert.ok(Math.abs(find(playPitch(session, 0), 'contact').hit.sprayDeg) < 1);
+});
+
 test('a well-timed miss says where the bat went', () => {
   const missAt = (dx, dy, bats = 'right') => {
     const session = createSession({ physics, mode: 'aim', difficulty: 'hard', bats, rng: seeded(5) });

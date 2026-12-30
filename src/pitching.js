@@ -3,17 +3,27 @@ import { stepFlight } from './aero.js';
 
 const between = (min, max, rng) => min + (max - min) * rng();
 
-export function choosePitch(mode, rng, level = CONFIG.difficulty.hard) {
+// Everything in the config describes a right-hander. A left-hander is the mirror image.
+const mirror = (throws) => (throws === 'left' ? -1 : 1);
+
+export function releasePoint(throws) {
+  const { x, y, z } = CONFIG.release;
+  return { x: x * mirror(throws), y, z };
+}
+
+export function choosePitch(mode, rng, level = CONFIG.difficulty.hard, throws = 'right') {
   const { speedMph, breaking, outside } = CONFIG.pitches[mode];
   const { halfWidth, bottom, top } = CONFIG.zone;
   // One roll decides both whether the ball breaks and which way.
   const roll = rng() / level.breaking;
   const type = (roll < 1 && breaking[Math.floor(roll * breaking.length)]) || 'fastball';
   const rpm = CONFIG.pitchSpin[type];
+  const side = mirror(throws);
   return {
     type,
+    throws,
     speedMph: between(speedMph[0], speedMph[1], rng) * level.pitchSpeed,
-    spin: { x: rpm.x * RPM, y: rpm.y * RPM, z: rpm.z * RPM },
+    spin: { x: rpm.x * RPM, y: side * rpm.y * RPM, z: side * rpm.z * RPM },
     target: {
       x: between(-halfWidth - outside, halfWidth + outside, rng),
       y: between(bottom - outside, top + outside, rng),
@@ -24,8 +34,8 @@ export function choosePitch(mode, rng, level = CONFIG.difficulty.hard) {
 
 // Finds the release velocity that carries the pitch to its target:
 // throw at a point, see how far it misses, move the point, repeat.
-export function solveRelease({ speedMph, spin, target }) {
-  const pos = { ...CONFIG.release };
+export function solveRelease({ speedMph, spin, target, throws }) {
+  const pos = releasePoint(throws);
   const speed = speedMph * MPH;
   const aim = { ...target };
   let release;

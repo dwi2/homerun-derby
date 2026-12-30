@@ -4,7 +4,7 @@ import { batAxes, batLean } from './bat.js';
 import { aimOffsets, launchState, resolveContact, timingOffsets } from './contact.js';
 import { fenceEvent, isFair } from './field.js';
 import { applyResult, createRound } from './game.js';
-import { choosePitch, solveRelease } from './pitching.js';
+import { choosePitch, releasePoint, solveRelease } from './pitching.js';
 
 // Which way a swing missed the ball, ignoring its timing.
 function whereMissed({ dy, dx }) {
@@ -17,7 +17,7 @@ function whereMissed({ dy, dx }) {
 
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
-export function createSession({ physics, mode, difficulty, bats = 'right', rng }) {
+export function createSession({ physics, mode, difficulty, bats = 'right', throws = 'right', rng }) {
   const level = CONFIG.difficulty[difficulty];
   const { timing } = CONFIG;
   let ticks = 0;
@@ -30,7 +30,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
   let arrivalTime = 0;
   let swingInfo = null;
   let launched = null;
-  let ballPos = { ...CONFIG.release };
+  let ballPos = releasePoint(throws);
   let prevBallPos = ballPos;
   let events = [];
 
@@ -43,7 +43,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
   }
 
   function startWindup() {
-    pitch = choosePitch(mode, rng, level);
+    pitch = choosePitch(mode, rng, level, throws);
     release = solveRelease(pitch);
     // The camera followed the last hit, so let it get back before the pitcher moves.
     windupTime = timing.windup + (swingInfo?.hit ? timing.cameraReturn : 0);
@@ -110,6 +110,7 @@ export function createSession({ physics, mode, difficulty, bats = 'right', rng }
 
   return {
     bats,
+    throws,
 
     tick() {
       if (phase === 'over') return [];

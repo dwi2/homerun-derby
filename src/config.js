@@ -95,12 +95,14 @@ export const CONFIG = {
   // Aim mode: your aiming error is multiplied by this. Lower is more forgiving.
   aimForgiveness: 0.35,
 
+  // Where a right-hander lets go of the ball. A left-hander is mirrored.
   release: { x: -0.5, y: 1.8, z: -16.8 },
   pitches: {
     timing: { speedMph: [60, 70], breaking: [], outside: 0 },
     aim: { speedMph: [68, 82], breaking: ['curve', 'slider'], outside: 0.1 },
   },
-  // Spin in rpm around each axis, for a ball travelling toward the plate.
+  // Spin in rpm around each axis, for a ball travelling toward the plate
+  // from a right-hander. y and z flip for a left-hander.
   pitchSpin: {
     fastball: { x: -1500, y: 0, z: 0 },
     curve: { x: 2200, y: 0, z: 0 },

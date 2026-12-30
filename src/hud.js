@@ -26,12 +26,13 @@ export function createHud(root, getBest, units) {
         el('start').blur();
         el('menu').hidden = true;
         el('hud').hidden = false;
-        fn({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats') });
+        fn({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats'), throws: chosen('throws') });
       });
     },
 
-    // The menu choice, so the batter can switch sides as you pick.
+    // The menu choices, so the players can switch sides as you pick.
     chosenBats: () => chosen('bats'),
+    chosenThrows: () => chosen('throws'),
 
     onResume(fn) {
       el('resume').addEventListener('click', () => {
@@ -47,8 +48,18 @@ export function createHud(root, getBest, units) {
       });
     },
 
+    onStartOver(fn) {
+      el('start-over').addEventListener('click', () => {
+        el('start-over').blur();
+        fn();
+      });
+    },
+
     showTitle() {
       showBest();
+      el('hud').hidden = true;
+      el('menu-title').textContent = 'Home Run Derby';
+      el('start').textContent = 'Play ball';
       el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;
       el('menu').hidden = false;
     },

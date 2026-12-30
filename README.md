@@ -21,13 +21,14 @@ You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is f
 |---|---|
 | Click or Space | Swing |
 | Mouse | Place the bat (Aim + timing) |
-| Esc | Pause, resume or restart the round |
+| Esc | Pause or resume. While paused, you can also restart the round, or start over from the menu with different settings |
 | M | Sound and music on or off |
 
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
 - **Early or late:** early swings pull the ball, late swings go the other way.
 - **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. In Aim mode, easier levels also throw fewer curves and sliders. Best scores are kept for each mode and difficulty.
+- **Pitcher:** choose a left- or right-hander (right by default). A left-hander releases the ball from the other side, and sliders break the other way. Best scores don't depend on it.
 - **Units:** mph and feet if your browser's language is set to a US one (such as `en-US`), otherwise km/h and metres.
 
 ## Tinker
