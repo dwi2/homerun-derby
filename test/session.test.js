@@ -189,3 +189,29 @@ for (const mode of ['aim', 'timing']) {
     assert.equal(session.pitchReview, null, 'gone for the next pitch');
   });
 }
+
+// Seconds from the start of the next windup to the ball leaving the hand.
+function nextWindup(session) {
+  runUntil(session, inPhase('windup'));
+  const start = session.time;
+  const expected = session.releaseTime;
+  runUntil(session, inPhase('pitch'));
+  assert.ok(Math.abs(session.time - expected) <= 2 * CONFIG.step, 'the pitcher is posed for the real release');
+  return session.time - start;
+}
+
+const about = (actual, expected) => assert.ok(Math.abs(actual - expected) <= 2 * CONFIG.step, `${actual} s, not ${expected}`);
+
+test('after a hit, the pitcher waits for the camera to come back', () => {
+  const session = newSession();
+  assert.ok(find(playPitch(session, 0), 'contact'));
+  about(nextWindup(session), CONFIG.timing.windup + CONFIG.timing.cameraReturn);
+});
+
+test('after a take or a miss, the pitcher does not wait', () => {
+  const session = newSession();
+  runUntil(session, inPhase('result'));
+  about(nextWindup(session), CONFIG.timing.windup);
+  assert.equal(find(playPitch(session, 0.12), 'contact'), undefined);
+  about(nextWindup(session), CONFIG.timing.windup);
+});

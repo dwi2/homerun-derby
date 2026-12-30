@@ -160,6 +160,7 @@ async function start() {
   }
 
   function startRound({ mode, difficulty, bats }) {
+    rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
     session = createSession({ physics, mode, difficulty, bats, rng: Math.random });
     hud.startRound(session.round);
@@ -175,7 +176,6 @@ async function start() {
   // Same settings, fresh round. The unfinished one doesn't count toward best scores.
   hud.onRestart(() => {
     hud.showPause(false);
-    rig.snapHome();
     startRound({ mode: session.round.mode, difficulty: session.round.difficulty, bats: session.bats });
   });
   hud.onResume(() => setPaused(false));
