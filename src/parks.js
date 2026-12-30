@@ -12,8 +12,10 @@
 //   against. Wall panels whose middle is within halfWidth of centre belong to it.
 //   With a top, it is a screen that tall standing `out` behind the wall.
 //   Without, it is a cover over the seats.
+// seats: one colour, or a list that the blocks take in turn. far: another colour
+//   from some way down the lines.
 // batter: what the batter and the team in the right-field dugout wear. Pinstripes,
-//   cuffs and a number are optional. trim is for the dugout.
+//   cuffs, piping (down the trousers) and a number are optional. trim is for the dugout.
 // tour: two camera positions that the stadium picker drifts between.
 
 const POLE = { poleHeight: 12, poleHitRadius: 0.3 };
@@ -103,11 +105,14 @@ export const XINZHUANG = {
       deck: true,
     },
   ],
-  battersEye: { halfWidth: 16, out: 1.5, width: 31, base: 5, top: 13 },
+  battersEye: { halfWidth: 16, out: 1.5, width: 31, base: 5, top: 13, color: '#0b1713', baseColor: '#12352b' },
   // White scalloped roof over the upper deck. from and to are distances behind the wall.
-  canopy: { upTo: 76, from: 9.5, to: 24, height: 20.5, arch: 2.6, tilt: 1.6, bay: 9 },
+  canopy: { upTo: 76, from: 9.5, to: 24, height: 20.5, arch: 2.6, tilt: 1.6, bay: 9, glow: '#7d858c' },
   // The big screen, just to the right of the batter's eye.
-  screen: { x: 32, z: -127, y: 15.5, width: 26, height: 9.75 },
+  screen: { x: 32, z: -127, y: 15.5, width: 26, height: 9.75, name: 'XINZHUANG' },
+  // Directions from home plate, in degrees.
+  masts: [-115, -72, -30, 30, 72, 115],
+  flags: { at: [21.5, 24.1, 26.7, 29.3, 31.9, 34.5, 37.1, 39.7], color: '#3f78cf', glow: '#16305c' },
   colors: {
     wall: '#14234a',
     wallTop: '#e3b233',
@@ -117,6 +122,7 @@ export const XINZHUANG = {
     stripes: '#7cc466',
     dirt: '#a8623c',
     outside: '#1a2a20',
+    ribbon: '#3d8bea',
     shirts: ['#2f6fc4', '#f1f3f5', '#1c3f7d', '#e8ebee', '#57a5dd', '#c8453b', '#3c4a63', '#e0b13a'],
   },
   // After the Fubon Guardians' home uniform, without its logos and wordmarks.
@@ -137,4 +143,99 @@ export const XINZHUANG = {
   },
 };
 
-export const PARKS = [DERBY, XINZHUANG];
+// Taichung Intercontinental Baseball Stadium. The distances are published, the
+// plaza and the dome stand where the map has them, and the rest is judged from photos.
+export const TAICHUNG = {
+  id: 'taichung',
+  name: 'Taichung Stadium',
+  localName: '臺中洲際棒球場',
+  fence: { centreFt: 400, lineFt: 325, height: 2.5, ...POLE },
+  foulGround: { width: 17, backstop: 18, wallHeight: 1.4 },
+  dugout: { along: 21, length: 20, depth: 2.8, height: 2.2 },
+  stands: [
+    {
+      on: 'fair',
+      fair: { gap: 1.5, startHeight: 3.6 },
+      depth: 11,
+      rise: 4,
+      rows: 11,
+      empty: 0.35,
+      seats: ['#2b62b8', '#a83a3c', '#2f7d55'],
+      steps: '#717b88',
+    },
+    {
+      on: 'foul',
+      upTo: 91,
+      foul: { gap: 0.8, startHeight: 1.7 },
+      depth: 15,
+      rise: 6,
+      rows: 15,
+      empty: 0.22,
+      seats: '#2352b4',
+      far: { from: 54, seats: '#2f7d55' },
+      band: { rows: [7], color: '#e6ac2c' },
+      steps: '#6d7684',
+    },
+    {
+      on: 'foul',
+      upTo: 56,
+      foul: { gap: 11, startHeight: 10 },
+      depth: 11,
+      rise: 6,
+      rows: 11,
+      empty: 0.3,
+      seats: '#2a5cc0',
+      band: { rows: [0], color: '#e6ac2c' },
+      steps: '#6d7684',
+      deck: true,
+    },
+  ],
+  battersEye: { halfWidth: 16, out: 1.5, width: 32, base: 4, top: 13, color: '#0c1322', baseColor: '#141f3d' },
+  canopy: { upTo: 56, from: 8.5, to: 24, height: 21, arch: 2.4, tilt: 3, bay: 10, glow: '#8a7f70', lamps: true },
+  screen: { x: -54, z: -120, y: 16.5, width: 28, height: 10.5, name: 'TAICHUNG' },
+  masts: [-35, -14, 14, 35],
+  flags: { at: [-13, -11.6, -10.2, -8.8, 8.8, 10.2, 11.6, 13], color: '#f0b429', glow: '#5c4210' },
+  // The red arches over the stands: the feet on the right-hand side, how high they
+  // go, and how far along them the beam behind home joins.
+  arch: { back: { x: 31, z: 56 }, front: { x: 96, z: -40 }, height: 46, beamAt: 0.14 },
+  // The hall shaped like a baseball, behind the first-base side.
+  dome: { x: 107, z: 31, width: 70, height: 28 },
+  // The shopping plaza that curves round right field. fronts: [degrees, metres from home].
+  plaza: {
+    fronts: [[-8, 180], [-2, 180], [7, 178], [17, 173], [26, 167], [37, 154], [49, 142], [58, 132], [65, 123]],
+    height: 32,
+    depth: 25,
+  },
+  // The raised road past left field.
+  road: { x: -152, z: -87, yaw: Math.PI / 3, length: 520, height: 9 },
+  colors: {
+    wall: '#141c3a',
+    wallTop: '#e8b62c',
+    signs: '#ffd13b',
+    pole: '#f2b01e',
+    grass: '#35803a',
+    stripes: '#7cc466',
+    dirt: '#a9603a',
+    outside: '#1a2a20',
+    ribbon: '#2ea7a0',
+    shirts: ['#f2b632', '#f5c445', '#e9a71f', '#f2b632', '#1d2a52', '#f1f3f5', '#3c4a63', '#f7cf5a'],
+  },
+  // After the CTBC Brothers' home uniform, without its logos and wordmarks.
+  batter: {
+    jersey: '#f6b01c',
+    trousers: '#f6b01c',
+    cap: '#18244a',
+    shoes: '#141a2b',
+    trim: '#e8b62c',
+    cuffs: '#18244a',
+    piping: '#18244a',
+    number: { text: '10', color: '#18244a' },
+  },
+  signs: { at: [-43, -23, 0, 23, 43], width: 3.2, y: 1.2, linesAtPoles: true },
+  tour: {
+    from: { pos: [14, 15, -88], look: [-6, 19, 10] },
+    to: { pos: [8, 18, 12], look: [-2, 9, -90] },
+  },
+};
+
+export const PARKS = [DERBY, XINZHUANG, TAICHUNG];

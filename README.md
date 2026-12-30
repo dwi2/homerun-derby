@@ -34,7 +34,7 @@ How it plays:
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
 - **Early or late:** early swings pull the ball, late swings go the other way.
-- **Stadiums:** pick one on the first screen by swiping, with the arrows or with the arrow keys. **Derby Park** is the default. **Xinzhuang Stadium** (新莊棒球場) is modelled on the ballpark in New Taipei: its outfield distances are the published ones, and the rest is judged from photos. Walls, seats and distances differ, so best scores are kept for each stadium. There the batter wears a uniform based on the Fubon Guardians' home one: white with blue pinstripes and a blue cap.
+- **Stadiums:** pick one on the first screen by swiping, with the arrows or with the arrow keys. **Derby Park** is the default. **Xinzhuang Stadium** (新莊棒球場) is modelled on the ballpark in New Taipei: its outfield distances are the published ones, and the rest is judged from photos. Walls, seats and distances differ, so best scores are kept for each stadium. There the batter wears a uniform based on the Fubon Guardians' home one: white with blue pinstripes and a blue cap. **Taichung Stadium** (臺中洲際棒球場) is made the same way, with its red arches, the hall shaped like a baseball and the shopping plaza behind right field. The batter there wears all yellow with navy trim, after the CTBC Brothers' home uniform.
 - **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. In Aim mode, easier levels also throw fewer curves and sliders. Best scores are kept for each stadium, mode and difficulty.
 - **Pitcher:** choose a left- or right-hander (right by default). A left-hander releases the ball from the other side, and sliders break the other way. Best scores don't depend on it.
 - **Units:** mph and feet if your browser's language is set to a US one (such as `en-US`), otherwise km/h and metres.
@@ -54,7 +54,7 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `pitches`, `pitchSpin` | Pitch speeds, types and break |
 | `aimForgiveness` | Lower is easier in Aim mode |
 
-The stadiums are described in `src/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. Parts that only one stadium has are drawn in their own file, as in `src/xinzhuang.js`.
+The stadiums are described in `src/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. A stadium with a `canopy` gets the two-deck grandstand in `src/grandstand.js`. Parts that only one stadium has are drawn in their own file, as in `src/taichung.js`.
 
 Some tests check that the default settings feel right, so they may fail while you experiment. In the browser console, `derby.session` and `derby.config` show the current round.
 
@@ -69,7 +69,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `clock`, `session` | Time and the flow of a round |
 | `parks`, `ballpark` | The stadiums, and the shape of their walls, stands and dugouts |
 | `dragbat`, `quality` | Moving the bat by finger, and lighter graphics on slow devices |
-| `stadium`, `xinzhuang`, `surfaces`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
+| `stadium`, `grandstand`, `taichung`, `surfaces`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
 | `hud`, `units`, `input`, `audio`, `batsound`, `rocketsound`, `crowdvoice`, `music`, `storage` | Menus, controls, sound, music and best scores |
 
 ## Publishing

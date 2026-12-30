@@ -123,6 +123,9 @@ function createFigure(parent, { jersey, trousers, cap, shoes = cap, glove = null
       parts[`knee${side}`].position.copy(knee);
       stretch(parts[`thigh${side}`], knee, hip);
       stretch(parts[`shin${side}`], ankle, knee);
+      const beside = (joint, r) => joint.clone().addScaledVector(left(hipTurn), r * sign);
+      stretch(piping[side][0], beside(knee, 0.093), beside(hip, 0.068));
+      stretch(piping[side][1], beside(ankle, 0.068), beside(knee, 0.047));
       const toe = facing(hipTurn);
       parts[`foot${side}`].position.copy(foot).add(v(0, 0.04, 0)).addScaledVector(toe, 0.06);
       parts[`foot${side}`].rotation.y = Math.atan2(toe.x, toe.z);
@@ -146,6 +149,11 @@ function createFigure(parent, { jersey, trousers, cap, shoes = cap, glove = null
   back.position.y = 0.04;
   parts.torso.add(back);
 
+  // A stripe down the outside of each trouser leg, set in place by pose().
+  const pipingMaterial = material('#ffffff');
+  const piping = {};
+  for (const side of ['L', 'R']) piping[side] = [limb(0.016, 0.016, pipingMaterial), limb(0.016, 0.016, pipingMaterial)];
+
   // Changes into another uniform (see batter in parks.js).
   function wear(uniform) {
     shirt.color.set(uniform.jersey);
@@ -161,6 +169,8 @@ function createFigure(parent, { jersey, trousers, cap, shoes = cap, glove = null
     }
     for (const cuff of cuffs) cuff.visible = Boolean(uniform.cuffs);
     if (uniform.cuffs) cuffMaterial.color.set(uniform.cuffs);
+    for (const stripe of [...piping.L, ...piping.R]) stripe.visible = Boolean(uniform.piping);
+    if (uniform.piping) pipingMaterial.color.set(uniform.piping);
     back.visible = Boolean(uniform.number);
     back.material.map?.dispose();
     back.material.map = uniform.number ? numberPicture(uniform.number) : null;

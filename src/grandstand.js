@@ -9,8 +9,11 @@ const matte = (color) => new THREE.MeshLambertMaterial({ color });
 const CONCRETE = '#a9b0b4';
 const WHITE = '#e9edf0';
 
-// What only Xinzhuang has. Returns an update function for what moves.
-export function addXinzhuang(parent, park, scoreTexture) {
+// A big ballpark, built from its description: two decks under a scalloped roof, a
+// standing batter's eye, a big screen, masts, flags and the city around it.
+// Expects park.stands to be [outfield, lower deck, upper deck].
+// Returns an update function for what moves.
+export function addGrandstand(parent, park, scoreTexture) {
   addUpperDeck(parent, park);
   addCanopy(parent, park);
   addBattersEye(parent, park);
@@ -41,6 +44,7 @@ function instances(parent, geometry, material, items) {
 function addUpperDeck(parent, park) {
   const [, lower, upper] = park.stands;
   const segments = foulSegments(park, upper.upTo);
+  const lowerSegments = foulSegments(park, lower.upTo);
   const surfaces = createSurfaces();
   const at = (out, y) => (corner) => behind(corner, out, y);
   const { gap, startHeight } = upper.foul;
@@ -49,17 +53,25 @@ function addUpperDeck(parent, park) {
   const top = startHeight + upper.rise;
 
   surfaces.strip(segments, at(gap, startHeight - 1.3), at(gap, startHeight + 0.9), WHITE);
-  surfaces.strip(segments, at(gap - 0.06, startHeight - 1), at(gap - 0.06, startHeight + 0.1), '#3d8bea', true);
+  surfaces.strip(segments, at(gap - 0.06, startHeight - 1), at(gap - 0.06, startHeight + 0.1), park.colors.ribbon, true);
   surfaces.strip(segments, at(gap, startHeight - 1.3), at(back, startHeight - 0.6), '#7f878c');
   surfaces.strip(segments, at(lowerBack, 0), at(lowerBack, startHeight - 0.8), '#5b646b');
+  // The lower deck can reach further down the lines, in the open.
+  const open = lowerSegments.filter(({ a, b }) => !segments.some((s) => s.a.x === a.x && s.b.x === b.x));
+  surfaces.strip(open, at(lowerBack, 0), at(lowerBack, lower.foul.startHeight + lower.rise + 1.1), CONCRETE);
   surfaces.strip(segments, at(back, 0), at(back, top + 1.1), CONCRETE);
 
   // Close the ends of the stands.
-  const corners = segments.flatMap(({ a, b }) => [a, b]);
-  const alone = corners.filter((c) => corners.filter((d) => d.x === c.x && d.z === c.z).length === 1);
-  for (const corner of alone) {
+  const ends = (list) => {
+    const corners = list.flatMap(({ a, b }) => [a, b]);
+    return corners.filter((c) => corners.filter((d) => d.x === c.x && d.z === c.z).length === 1);
+  };
+  for (const corner of ends(lowerSegments)) {
     const p = (out, y) => behind(corner, out, y);
     surfaces.quad(p(lower.foul.gap, 0), p(lowerBack, 0), standsPoint(lower, corner, 1), standsPoint(lower, corner, 0), CONCRETE);
+  }
+  for (const corner of ends(segments)) {
+    const p = (out, y) => behind(corner, out, y);
     surfaces.quad(p(lowerBack, 0), p(back, 0), p(back, startHeight - 0.6), p(lowerBack, startHeight - 0.9), CONCRETE);
     surfaces.quad(p(gap, startHeight - 1.3), p(back, startHeight - 0.6), p(back, top), p(gap, startHeight), WHITE);
   }
@@ -67,12 +79,12 @@ function addUpperDeck(parent, park) {
 }
 
 function addCanopy(parent, park) {
-  const { height, tilt, from, to } = park.canopy;
+  const { height, tilt, from, to, arch, glow, lamps } = park.canopy;
   const roof = new THREE.BufferGeometry();
   roof.setAttribute('position', new THREE.Float32BufferAttribute(canopyTriangles(park), 3));
   roof.computeVertexNormals();
   // The floodlights shine through the cloth, so it glows a little on both sides.
-  parent.add(new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ color: '#c9ced2', emissive: '#7d858c', side: THREE.DoubleSide })));
+  parent.add(new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ color: '#c9ced2', emissive: glow, side: THREE.DoubleSide })));
 
   // A white column at the back of every arch, and a beam reaching forward.
   const upper = park.stands[2];
@@ -89,6 +101,15 @@ function addCanopy(parent, park) {
   instances(parent, new THREE.BoxGeometry(1, 1, 1), matte(WHITE), columns);
   beams.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
   parent.add(new THREE.LineSegments(beams, new THREE.LineBasicMaterial({ color: '#c3cbd1' })));
+
+  if (lamps) {
+    // Floodlights along the front edge.
+    const discs = canopyBays(park).flatMap((bay) => [0.2, 0.35, 0.5, 0.65, 0.8].map((u) => {
+      const spot = bay.at(u, from - 0.2, height + tilt + arch * Math.sin(u * Math.PI) - 0.5);
+      return { ...spot, yaw: Math.atan2(-spot.x, -20 - spot.z), w: 0.42, h: 0.42, d: 1 };
+    }));
+    instances(parent, new THREE.CircleGeometry(1, 14), new THREE.MeshBasicMaterial({ color: '#fbfdff', toneMapped: false }), discs);
+  }
 }
 
 function boxMesh({ x, y, z, yaw, width, height, depth }, material) {
@@ -100,11 +121,11 @@ function boxMesh({ x, y, z, yaw, width, height, depth }, material) {
 
 function addBattersEye(parent, park) {
   const { eye } = fieldBoxes(park);
-  const { base } = park.battersEye;
-  parent.add(boxMesh(eye, new THREE.MeshBasicMaterial({ color: '#0b1713' })));
-  // The green building it stands on, just proud of it.
+  const { base, color, baseColor } = park.battersEye;
+  parent.add(boxMesh(eye, new THREE.MeshBasicMaterial({ color })));
+  // The building it stands on, just proud of it.
   const front = { ...eye, y: base / 2, height: base, z: eye.z + 0.05, width: eye.width + 1 };
-  parent.add(boxMesh(front, new THREE.MeshBasicMaterial({ color: '#12352b' })));
+  parent.add(boxMesh(front, new THREE.MeshBasicMaterial({ color: baseColor })));
 }
 
 function addScreen(parent, park, texture) {
@@ -130,7 +151,7 @@ function addScreen(parent, park, texture) {
     ctx.fillStyle = '#eef3f8';
     ctx.font = '700 64px "Avenir Next Condensed", "PingFang TC", "Noto Sans TC", Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${park.localName}  XINZHUANG`, 512, 70);
+    ctx.fillText(`${park.localName}  ${park.screen.name}`, 512, 70, 980);
   });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(screen.width, 2.4), new THREE.MeshBasicMaterial({ map: name, toneMapped: false }));
   sign.position.set(0, bottom - 1.6, screen.depth / 2 + 0.05);
@@ -144,7 +165,7 @@ function addMasts(parent, park) {
   const outline = wallOutline(park);
   const lamps = [];
   const glow = new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 });
-  for (const deg of [-115, -72, -30, 30, 72, 115]) {
+  for (const deg of park.masts) {
     const angle = deg * DEG;
     const direction = (c) => Math.atan2(c.x, -c.z);
     const corner = outline.reduce((a, b) => (Math.abs(direction(b) - angle) < Math.abs(direction(a) - angle) ? b : a));
@@ -168,6 +189,21 @@ function addMasts(parent, park) {
   instances(parent, new THREE.CircleGeometry(1, 14), new THREE.MeshBasicMaterial({ color: '#fbfdff', toneMapped: false }), lamps);
 }
 
+// Whether a tree or building can stand here without being inside something else.
+function isClear(park, x, z) {
+  if (park.dome && Math.hypot(x - park.dome.x, z - park.dome.z) < park.dome.width / 2 + 6) return false;
+  if (park.plaza) {
+    const deg = Math.atan2(x, -z) / DEG;
+    const { fronts, depth } = park.plaza;
+    if (deg > fronts[0][0] - 3 && deg < fronts.at(-1)[0] + 8 && Math.hypot(x, z) < fronts[0][1] + depth + 15) return false;
+  }
+  if (park.road) {
+    const { yaw } = park.road;
+    if (Math.abs((x - park.road.x) * Math.sin(yaw) + (z - park.road.z) * Math.cos(yaw)) < 24) return false;
+  }
+  return true;
+}
+
 // Trees round the park, then the city.
 function addSurroundings(parent, park) {
   const random = (min, max) => min + (max - min) * Math.random();
@@ -184,6 +220,7 @@ function addSurroundings(parent, park) {
     const d = Math.abs(deg) < 48 ? fenceDistance(park, deg) + random(20, 45) : random(122, 165);
     const height = random(5, 9);
     const [x, z] = [d * Math.sin(deg * DEG), -d * Math.cos(deg * DEG)];
+    if (!isClear(park, x, z)) continue;
     trunks.push({ x, y: height / 2, z, w: 0.3, h: height, d: 0.3 });
     const size = random(2.6, 4.4);
     leaves.push({ x, y: height + size * 0.3, z, yaw: random(0, 6), w: size, h: size * 0.8, d: size, color: ['#1d3f2a', '#25492c', '#183524', '#2d5233'][i % 4] });
@@ -207,21 +244,22 @@ function addSurroundings(parent, park) {
     for (let i = 0; i < 62; i++) {
       const angle = random(0, Math.PI * 2);
       const d = random(235, 430);
+      const [x, z] = [d * Math.sin(angle), -d * Math.cos(angle)];
+      if (!isClear(park, x, z)) continue;
       const height = random(16, 34) + (Math.random() < 0.3 ? random(12, 30) : 0);
       const shade = random(0.55, 1);
-      blocks.push({ x: d * Math.sin(angle), y: height / 2, z: -d * Math.cos(angle), yaw: angle + random(-0.4, 0.4), w: random(14, 30), h: height, d: random(12, 18), color: new THREE.Color(shade, shade, shade) });
+      blocks.push({ x, y: height / 2, z, yaw: angle + random(-0.4, 0.4), w: random(14, 30), h: height, d: random(12, 18), color: new THREE.Color(shade, shade, shade) });
     }
     instances(parent, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: windows }), blocks);
   }
 }
 
-// A row of flags behind the right-field seats, stirring in the breeze.
+// Flags behind the outfield seats, stirring in the breeze.
 function addFlags(parent, park) {
   const steel = new THREE.MeshLambertMaterial({ color: '#c9d1d8' });
-  const cloth = new THREE.MeshLambertMaterial({ color: '#3f78cf', emissive: '#16305c', side: THREE.DoubleSide });
+  const cloth = new THREE.MeshLambertMaterial({ color: park.flags.color, emissive: park.flags.glow, side: THREE.DoubleSide });
   const flags = [];
-  for (let i = 0; i < 8; i++) {
-    const deg = 21.5 + i * 2.6;
+  for (const deg of park.flags.at) {
     const d = fenceDistance(park, deg) + 13;
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 15, 8), steel);
     pole.position.set(d * Math.sin(deg * DEG), 7.5, -d * Math.cos(deg * DEG));

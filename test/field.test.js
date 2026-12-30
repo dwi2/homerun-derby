@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEG, FT } from '../src/config.js';
 import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/field.js';
-import { DERBY, XINZHUANG } from '../src/parks.js';
+import { DERBY, TAICHUNG, XINZHUANG } from '../src/parks.js';
 
 const at = (deg, dist, y) => ({ x: dist * Math.sin(deg * DEG), y, z: -dist * Math.cos(deg * DEG) });
 
@@ -52,8 +52,8 @@ test('the fence curve does not keep shrinking in foul territory', () => {
   assert.equal(fenceDistance(DERBY, 180), fenceDistance(DERBY, 45));
 });
 
-test('Xinzhuang is 325 ft at the lines, 380 in the gaps and 400 in centre', () => {
-  const feet = (deg) => Math.round(fenceDistance(XINZHUANG, deg) / FT);
+for (const park of [XINZHUANG, TAICHUNG]) test(`${park.name} is 325 ft at the lines, 380 in the gaps and 400 in centre`, () => {
+  const feet = (deg) => Math.round(fenceDistance(park, deg) / FT);
   assert.deepEqual([-45, 0, 45].map(feet), [325, 400, 325]);
   assert.ok(Math.abs(feet(22.5) - 380) <= 2);
 });

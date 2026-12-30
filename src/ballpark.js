@@ -10,6 +10,11 @@ export function foulOffset({ x, z }) {
   return (Math.abs(x) + z) * S;
 }
 
+// Distance from home plate, measured down the nearer foul line.
+export function foulDistance({ x, z }) {
+  return (Math.abs(x) - z) * S;
+}
+
 // A point `along` the foul line from home and `offset` metres outside it.
 function besideLine(side, along, offset) {
   return { x: side * (along + offset) * S, z: (offset - along) * S };
@@ -98,7 +103,7 @@ export function behind(corner, out, y) {
 
 // The pieces of wall in foul ground up to a distance down the lines.
 export function foulSegments(park, upTo) {
-  const near = (corner) => corner.foul && (Math.abs(corner.x) - corner.z) * S <= upTo;
+  const near = (corner) => corner.foul && foulDistance(corner) <= upTo;
   return wallSegments(park).filter(({ a, b }) => near(a) && near(b));
 }
 
@@ -149,10 +154,10 @@ export function canopyBays(park) {
   });
 }
 
-// Upright boxes behind the fence: the batter's eye and the big screen, where a
-// park has them. yaw turns local +z to face home.
+// Upright boxes behind the fence: the batter's eye, the big screen and a row of
+// buildings (a list), where a park has them. yaw turns local +z to face home.
 export function fieldBoxes(park) {
-  const { battersEye: eye, screen } = park;
+  const { battersEye: eye, screen, plaza } = park;
   const boxes = {};
   if (eye.top) {
     const depth = 0.8;
@@ -160,7 +165,30 @@ export function fieldBoxes(park) {
     boxes.eye = { x: 0, y: eye.top / 2, z, width: eye.width, height: eye.top, depth, yaw: 0 };
   }
   if (screen) boxes.screen = { ...screen, depth: 1, yaw: Math.atan2(-screen.x, -screen.z) };
+  if (plaza) {
+    const { fronts, height, depth } = plaza;
+    const corners = fronts.map(([deg, d]) => ({ x: d * Math.sin(deg * DEG), z: -d * Math.cos(deg * DEG) }));
+    boxes.plaza = corners.slice(1).map((b, i) => {
+      const a = corners[i];
+      const out = outward(a, b);
+      return {
+        x: (a.x + b.x) / 2 + (out.x * depth) / 2,
+        y: height / 2,
+        z: (a.z + b.z) / 2 + (out.z * depth) / 2,
+        width: Math.hypot(b.x - a.x, b.z - a.z),
+        height,
+        depth,
+        yaw: Math.atan2(-out.x, -out.z),
+      };
+    });
+  }
   return boxes;
+}
+
+// The ball that a domed hall is the top of. Its centre is below the ground.
+export function domeBall({ dome: { x, z, width, height } }) {
+  const radius = ((width / 2) ** 2 + height ** 2) / (2 * height);
+  return { x, y: height - radius, z, radius };
 }
 
 // yaw turns local +z to face the field.
