@@ -59,7 +59,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `clock`, `session` | Time and the flow of a round |
 | `ballpark` | The shape of the walls, stands and dugouts |
 | `stadium`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
-| `hud`, `units`, `input`, `audio`, `batsound`, `crowdvoice`, `music`, `storage` | Menus, controls, sound, music and best scores |
+| `hud`, `units`, `input`, `audio`, `batsound`, `rocketsound`, `crowdvoice`, `music`, `storage` | Menus, controls, sound, music and best scores |
 
 ## Publishing
 

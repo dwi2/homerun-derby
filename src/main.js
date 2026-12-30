@@ -89,6 +89,7 @@ async function start() {
       hud.showHit(event.hit);
       audio.crack(event.hit.exitVelocityMph / CONFIG.contact.maxExitMph);
       if (isCrushed(event.hit)) {
+        audio.rocket();
         effects.crush(session.ballPos, { flash: !lessMotion.matches });
         if (!lessMotion.matches) {
           rig.kick();
@@ -166,6 +167,7 @@ async function start() {
     hud.startRound(session.round);
     stadium.showScore(session.round);
     effects.trail(null);
+    audio.stopRocket();
     audio.unlock();
     audio.music(false);
     // Handy for poking at the game from the browser console.
