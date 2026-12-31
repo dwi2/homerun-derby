@@ -4,7 +4,7 @@ import { CONFIG, DEG, RPM } from '../src/config.js';
 import { stepFlight } from '../src/aero.js';
 import { fieldBoxes, standsPoint, wallSegments } from '../src/ballpark.js';
 import { PARKS } from '../src/parks.js';
-import { solveRelease } from '../src/pitching.js';
+import { solveRelease, speedRange } from '../src/pitching.js';
 
 const { pos: view } = CONFIG.battingView;
 
@@ -44,13 +44,14 @@ for (const park of PARKS) test(`above the wall, every pitch is seen against the 
   const { halfWidth, bottom, top } = CONFIG.zone;
   let checked = 0;
 
-  for (const [mode, { speedMph, breaking, outside }] of Object.entries(CONFIG.pitches)) {
-    for (const type of ['fastball', ...breaking]) {
+  for (const [mode, { outside }] of Object.entries(CONFIG.pitches)) {
+    for (const type of Object.keys(CONFIG.pitchSpin)) {
       for (const level of Object.values(CONFIG.difficulty)) {
-        for (const mph of speedMph) {
+        if (type !== 'fastball' && !level.breaking[mode]) continue;
+        for (const mph of speedRange(mode, type, level)) {
           for (const x of [-halfWidth - outside, halfWidth + outside]) {
             for (const y of [bottom - outside, top + outside]) {
-              for (const ball of pitchPath(type, { x, y }, mph * level.pitchSpeed)) {
+              for (const ball of pitchPath(type, { x, y }, mph)) {
                 for (const side of [-1, 1]) {
                   const camera = { ...view, x: side * view.x };
                   if (behind(camera, ball, front).y < park.fence.height) continue;

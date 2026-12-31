@@ -25,9 +25,9 @@ dd { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #result { position: absolute; top: 24%; width: 100%; text-align: center; font-size: 44px; font-weight: 700; text-shadow: 0 2px 12px #000c; }
 #result.homer { font-size: 104px; line-height: 1; color: var(--accent); }
 
-#readout { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; background: var(--board); border-radius: 4px; }
-#readout div { padding: 10px 24px; min-width: 150px; text-align: center; }
-#readout div + div { border-left: 1px solid var(--line); }
+.readout { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; background: var(--board); border-radius: 4px; }
+.readout div { padding: 10px 24px; min-width: 150px; text-align: center; }
+.readout div + div { border-left: 1px solid var(--line); }
 
 .panel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 32px; background: var(--board); border-radius: 6px; }
 h1 { font-size: 52px; line-height: 1; }
@@ -40,7 +40,7 @@ label:has(:checked) { border-color: var(--accent); }
 label b { display: block; font-size: 20px; }
 .options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
 .options label { justify-content: center; padding: 12px 6px; gap: 8px; }
-#levels { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
+#levels { grid-column: 1 / -1; grid-template-columns: repeat(4, auto); }
 #sides, #throws { grid-template-columns: repeat(2, 1fr); }
 input { accent-color: var(--accent); }
 button { margin-top: 24px; width: 100%; padding: 14px; border: 0; border-radius: 4px; background: var(--accent); color: #1c1a10; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
@@ -103,14 +103,14 @@ label i { font-style: normal; }
 @media (max-width: 560px), (max-height: 480px) {
   .score { top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); }
   .score div { min-width: 0; padding: 5px 9px; }
-  .score dt, #readout dt { font-size: 11px; }
+  .score dt, .readout dt { font-size: 11px; }
   .score dd { font-size: 19px; }
   #mode-label { top: calc(max(12px, env(safe-area-inset-top)) + 56px); left: max(12px, env(safe-area-inset-left)); right: auto; padding: 4px 9px; font-size: 13px; }
   #result { font-size: 32px; }
   #result.homer { font-size: min(104px, 19vw, 22vh); }
-  #readout { bottom: max(12px, env(safe-area-inset-bottom)); }
-  #readout div { min-width: 0; padding: 6px 14px; white-space: nowrap; }
-  #readout dd { font-size: 20px; }
+  .readout { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .readout div { min-width: 0; padding: 6px 14px; white-space: nowrap; }
+  .readout dd { font-size: 20px; }
 
   .panel { width: min(540px, calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)))); max-height: calc(100vh - 24px); max-height: calc(100dvh - 2 * max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom))); padding: 18px; }
   h1 { font-size: 34px; }
@@ -189,4 +189,8 @@ label i { font-style: normal; }
 /* A long homer widens the score bar, so the buttons go below it. */
 @media (max-width: 340px) {
   #touch-buttons { top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
+}
+/* The longest label has to stop short of the buttons. */
+@media (max-width: 360px) {
+  #mode-label { font-size: 11px; }
 }

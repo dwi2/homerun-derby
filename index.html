@@ -26,10 +26,14 @@
       <button id="pause-button" type="button" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></svg></button>
     </div>
     <p id="result" role="status"></p>
-    <dl id="readout" hidden>
+    <dl id="readout" class="readout" hidden>
       <div><dt data-text="exitVelocity"></dt><dd id="exit-velocity"></dd></div>
       <div><dt data-text="launchAngle"></dt><dd id="launch-angle"></dd></div>
       <div><dt data-text="distance"></dt><dd id="distance"></dd></div>
+    </dl>
+    <dl id="pitch-readout" class="readout" hidden>
+      <div><dt data-text="pitchSpeed"></dt><dd id="pitch-speed"></dd></div>
+      <div><dt data-text="pitchType"></dt><dd id="pitch-type"></dd></div>
     </dl>
   </div>
 
@@ -77,6 +81,7 @@
       <label><input type="radio" name="difficulty" value="easy"><span data-text="easy"></span></label>
       <label><input type="radio" name="difficulty" value="normal" checked><span data-text="normal"></span></label>
       <label><input type="radio" name="difficulty" value="hard"><span data-text="hard"></span></label>
+      <label><input type="radio" name="difficulty" value="professional"><span data-text="professional"></span></label>
     </fieldset>
     <fieldset id="sides">
       <legend data-text="bats"></legend>

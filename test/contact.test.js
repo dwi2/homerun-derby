@@ -80,6 +80,12 @@ test('easier levels turn the same timing into more homers', () => {
   assert.ok(rates[2] >= 0.2 && rates[2] <= 0.32, `hard ${rates[2]}`);
 });
 
+test('Professional is harder than Hard, but good timing still pays', () => {
+  const { hard, professional } = CONFIG.difficulty;
+  assert.ok(homerRate(0.035, professional) < homerRate(0.035, hard));
+  assert.ok(homerRate(0.01, professional) >= 0.35);
+});
+
 test('timing still matters on Easy', () => {
   const { easy } = CONFIG.difficulty;
   assert.ok(homerRate(0.01, easy) > homerRate(0.07, easy) + 0.25);

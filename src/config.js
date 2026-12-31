@@ -48,13 +48,21 @@ export const CONFIG = {
   zone: { halfWidth: 0.216, bottom: 0.5, top: 1.05 },
 
   // window: seconds early or late before you miss. Also stretches the sweet spot in time.
-  // pitchSpeed: multiplies every pitch's speed.
+  // pitchSpeed: multiplies the speeds in pitches, below.
+  // speedMph: speeds for each type of pitch instead, the same in both modes.
   // scatter: how much luck there is in Timing mode's bat height. 0 is none.
-  // breaking: share of curves and sliders in Aim mode. The rest are fastballs.
+  // breaking: share of curves and sliders in each mode. The rest are fastballs.
   difficulty: {
-    easy: { window: 0.14, pitchSpeed: 0.85, scatter: 0.6, breaking: 0.1 },
-    normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85, breaking: 0.3 },
-    hard: { window: 0.09, pitchSpeed: 1, scatter: 1, breaking: 2 / 3 },
+    easy: { window: 0.14, pitchSpeed: 0.85, scatter: 0.6, breaking: { timing: 0, aim: 0.1 } },
+    normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85, breaking: { timing: 0, aim: 0.2 } },
+    hard: {
+      window: 0.09, scatter: 1, breaking: { timing: 0.45, aim: 0.3 },
+      speedMph: { fastball: [83, 87], curve: [70, 74], slider: [76, 80] },
+    },
+    professional: {
+      window: 0.08, scatter: 1, breaking: { timing: 2 / 3, aim: 0.45 },
+      speedMph: { fastball: [93, 97], curve: [78, 82], slider: [85, 88] },
+    },
   },
 
   bat: {
@@ -103,8 +111,8 @@ export const CONFIG = {
   // for a left-hander. seconds: has to fit in timing.result.take and check.
   returnThrow: { from: { x: 0, y: 0.1, z: 3.3 }, to: { x: 0.05, y: 1.5, z: -18.02 }, seconds: 0.9 },
   pitches: {
-    timing: { speedMph: [60, 70], breaking: [], outside: 0 },
-    aim: { speedMph: [68, 82], breaking: ['curve', 'slider'], outside: 0.1 },
+    timing: { speedMph: [60, 70], outside: 0 },
+    aim: { speedMph: [68, 82], outside: 0.1 },
   },
   // Spin in rpm around each axis, for a ball travelling toward the plate
   // from a right-hander. y and z flip for a left-hander.
