@@ -243,3 +243,61 @@ test('after a take or a miss, the pitcher does not wait', () => {
   assert.equal(find(playPitch(session, 0.12), 'contact'), undefined);
   about(nextWindup(session), CONFIG.timing.windup);
 });
+
+// Where the ball is, tick by tick, from the result until the next windup or the end of the round.
+function ballAfterResult(session) {
+  const path = [];
+  runUntil(session, (s) => {
+    if (s.phase === 'result') path.push({ now: s.ballPos, before: s.prevBallPos });
+    return path.length > 0 && s.phase !== 'result';
+  });
+  return path;
+}
+
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const throwStart = (path) => path.findIndex(({ now }) => gap(now, CONFIG.returnThrow.from) < 1e-9);
+
+function assertThrownBack(path, side = 1) {
+  const { to } = CONFIG.returnThrow;
+  const start = throwStart(path);
+  assert.ok(start >= 0, 'never thrown back');
+  assert.deepEqual(path[start].before, path[start].now, 'no streak from where the pitch went');
+  for (const { now, before } of path.slice(start + 1)) assert.ok(now.z < before.z);
+  assert.ok(gap(path.at(-1).now, { ...to, x: to.x * side }) < 0.2);
+}
+
+test('a pitch let go is thrown back to the pitcher, without holding up the next one', () => {
+  const session = newSession();
+  runUntil(session, inPhase('result'));
+  const start = session.time;
+  assertThrownBack(ballAfterResult(session));
+  about(session.time - start, CONFIG.timing.result.take);
+});
+
+test('a missed pitch is thrown back in both modes', () => {
+  const timing = newSession();
+  playPitch(timing, 0.12);
+  assertThrownBack(ballAfterResult(timing));
+
+  const aim = newSession(5, 'aim');
+  runUntil(aim, inPhase('pitch'));
+  const { x, y } = aim.pitch.target;
+  playPitch(aim, 0, { x, y: y - 0.5 });
+  assertThrownBack(ballAfterResult(aim));
+});
+
+test('a left-handed pitcher catches the throw on the other side', () => {
+  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', throws: 'left', rng: seeded(1) });
+  assertThrownBack(ballAfterResult(session), -1);
+});
+
+test('nothing is thrown back after a hit or the last out', () => {
+  const hit = newSession();
+  assert.ok(find(playPitch(hit, 0), 'contact'));
+  assert.equal(throwStart(ballAfterResult(hit)), -1);
+
+  const last = newSession();
+  for (let i = 0; i < CONFIG.outsPerRound; i++) playPitch(last, 0.12);
+  assert.equal(last.round.over, true);
+  assert.equal(throwStart(ballAfterResult(last)), -1);
+});

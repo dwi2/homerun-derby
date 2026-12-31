@@ -88,6 +88,10 @@ export const CONFIG = {
 
   // Where a right-hander lets go of the ball. A left-hander is mirrored.
   release: { x: -0.5, y: 1.8, z: -16.8 },
+  // The unseen catcher's throw back after a pitch that isn't hit.
+  // from: out of sight, below the camera. to: a right-hander's glove, mirrored
+  // for a left-hander. seconds: has to fit in timing.result.take.
+  returnThrow: { from: { x: 0, y: 0.1, z: 3.3 }, to: { x: 0.05, y: 1.5, z: -18.02 }, seconds: 0.9 },
   pitches: {
     timing: { speedMph: [60, 70], breaking: [], outside: 0 },
     aim: { speedMph: [68, 82], breaking: ['curve', 'slider'], outside: 0.1 },
