@@ -77,11 +77,8 @@
     </fieldset>
     <div class="options">
     <fieldset id="levels">
-      <legend data-text="difficulty"></legend>
-      <label><input type="radio" name="difficulty" value="easy"><span data-text="easy"></span></label>
-      <label><input type="radio" name="difficulty" value="normal" checked><span data-text="normal"></span></label>
-      <label><input type="radio" name="difficulty" value="hard"><span data-text="hard"></span></label>
-      <label><input type="radio" name="difficulty" value="professional"><span data-text="professional"></span></label>
+      <div class="level"><span id="difficulty-label" data-text="difficulty"></span><b id="difficulty-name"></b></div>
+      <input id="difficulty" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-label">
     </fieldset>
     <fieldset id="sides">
       <legend data-text="bats"></legend>
