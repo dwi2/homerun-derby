@@ -251,7 +251,7 @@ const zhTW = {
   results: { homer: '全壘打！', inPlay: '打進場內，出局', foul: '界外球，出局', miss: '揮棒落空', take: '沒有揮棒', check: '收棒' },
   practiceResults: { inPlay: '打進場內', foul: '界外球' },
   mistimed: { early: '揮棒太早', late: '揮棒太晚' },
-  missed: { under: '揮到球的下方', over: '揮到球的上方', end: '球在棒頭之外', hands: '球太靠近握把' },
+  missed: { under: '揮棒太低', over: '揮棒太高', end: '揮棒太近', hands: '揮棒太遠' },
   wentTooFar: '收棒不及',
   newBest: '新紀錄！',
   homers: (n) => `${n} 支全壘打`,
