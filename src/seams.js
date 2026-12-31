@@ -20,6 +20,7 @@ export const GRIPS = {
   fastball: { x: 0, y: 0, z: 1 },
   curve: { x: 0, y: 0, z: 1 },
   slider: { x: 1, y: 0.25, z: 0 },
+  changeup: { x: 1, y: 0, z: 0 }, // two seams, so it looks slower than a fastball
 };
 
 // How a pitch is seen to spin, in radians per second. A real slider also spins
