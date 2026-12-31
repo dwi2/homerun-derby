@@ -12,106 +12,111 @@
 
   <div id="hud" hidden>
     <dl class="score">
-      <div class="derby-only"><dt>Homers</dt><dd id="homers">0</dd></div>
-      <div class="derby-only"><dt>Outs</dt><dd id="outs">0/10</dd></div>
-      <div class="practice-only" hidden><dt>Swings</dt><dd id="swings">0</dd></div>
-      <div class="practice-only" hidden><dt>Contact</dt><dd id="contact-rate">–</dd></div>
-      <div class="practice-only" hidden><dt>Avg exit velo</dt><dd id="average-exit">–</dd></div>
-      <div><dt>Longest</dt><dd id="longest">–</dd></div>
-      <div class="derby-only"><dt>Best</dt><dd id="best">0</dd></div>
+      <div class="derby-only"><dt data-text="homers"></dt><dd id="homers">0</dd></div>
+      <div class="derby-only"><dt data-text="outs"></dt><dd id="outs">0/10</dd></div>
+      <div class="practice-only" hidden><dt data-text="swings"></dt><dd id="swings">0</dd></div>
+      <div class="practice-only" hidden><dt data-text="contact"></dt><dd id="contact-rate">–</dd></div>
+      <div class="practice-only" hidden><dt data-text="averageExit"></dt><dd id="average-exit">–</dd></div>
+      <div><dt data-text="longest"></dt><dd id="longest">–</dd></div>
+      <div class="derby-only"><dt data-text="best"></dt><dd id="best">0</dd></div>
     </dl>
     <p id="mode-label"></p>
     <div id="touch-buttons">
-      <button class="sound" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
-      <button id="pause-button" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></svg></button>
+      <button class="sound" type="button" data-label="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+      <button id="pause-button" type="button" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></svg></button>
     </div>
     <p id="result" role="status"></p>
     <dl id="readout" hidden>
-      <div><dt>Exit velocity</dt><dd id="exit-velocity"></dd></div>
-      <div><dt>Launch angle</dt><dd id="launch-angle"></dd></div>
-      <div><dt>Distance</dt><dd id="distance"></dd></div>
+      <div><dt data-text="exitVelocity"></dt><dd id="exit-velocity"></dd></div>
+      <div><dt data-text="launchAngle"></dt><dd id="launch-angle"></dd></div>
+      <div><dt data-text="distance"></dt><dd id="distance"></dd></div>
     </dl>
   </div>
 
-  <p id="muted" hidden>Sound off</p>
+  <p id="muted" data-text="soundOff" hidden></p>
 
   <section id="loading" role="status">
-    <h1>Home Run Derby</h1>
-    <p>Loading…</p>
+    <!-- In English until the script arrives -->
+    <h1 data-text="title">Home Run Derby</h1>
+    <p data-text="loading">Loading…</p>
   </section>
 
-  <section id="parks" aria-label="Choose a stadium" hidden>
-    <h1>Home Run Derby</h1>
+  <section id="parks" data-label="chooseStadium" hidden>
+    <h1 data-text="title"></h1>
     <div class="card">
-      <button id="park-before" type="button" aria-label="Previous stadium">‹</button>
+      <button id="park-before" type="button" data-label="previousStadium">‹</button>
       <div class="park" aria-live="polite">
         <h2 id="park-name"></h2>
         <p id="park-local-name" lang="zh-Hant"></p>
         <p id="park-size"></p>
       </div>
-      <button id="park-after" type="button" aria-label="Next stadium">›</button>
+      <button id="park-after" type="button" data-label="nextStadium">›</button>
       <div id="park-dots" aria-hidden="true"></div>
-      <button id="park-choose" type="button">Choose</button>
+      <button id="park-choose" type="button" data-text="choose"></button>
     </div>
   </section>
 
   <section id="menu" class="panel" hidden>
     <div class="intro">
-    <h1 id="menu-title">Home Run Derby</h1>
+    <h1 id="menu-title"></h1>
     <p id="menu-text"></p>
-    <p id="practice-text">Practice has unlimited outs and keeps no score.</p>
-    <div class="park-row"><b id="menu-park"></b><button id="change-park" type="button" class="secondary">Change stadium</button></div>
+    <p id="practice-text" data-text="practiceText"></p>
+    <div class="park-row"><b id="menu-park"></b><button id="change-park" type="button" class="secondary" data-text="changeStadium"></button></div>
     </div>
     <div class="settings">
     <fieldset id="modes">
-      <legend>Batting</legend>
+      <legend data-text="batting"></legend>
       <label><input type="radio" name="mode" value="timing" checked>
-        <span><b>Timing</b> <i class="for-mouse">Click and hold</i><i class="for-touch">Touch and hold</i> just before the ball arrives. Let go at once to hold up.</span></label>
+        <span><b data-text="timing"></b> <i class="for-mouse" data-text="timingMouse"></i><i class="for-touch" data-text="timingTouch"></i></span></label>
       <label><input type="radio" name="mode" value="aim">
-        <span><b>Aim + timing</b> <i class="for-mouse">Also place the bat with the mouse.</i><i class="for-touch">Drag to place the bat, lift to swing, touch again to hold up.</i> Aim just under the ball for lift.</span></label>
+        <span><b data-text="aim"></b> <i class="for-mouse" data-text="aimMouse"></i><i class="for-touch" data-text="aimTouch"></i></span></label>
     </fieldset>
     <div class="options">
     <fieldset id="levels">
-      <legend>Difficulty</legend>
-      <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
-      <label><input type="radio" name="difficulty" value="normal" checked><span>Normal</span></label>
-      <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+      <legend data-text="difficulty"></legend>
+      <label><input type="radio" name="difficulty" value="easy"><span data-text="easy"></span></label>
+      <label><input type="radio" name="difficulty" value="normal" checked><span data-text="normal"></span></label>
+      <label><input type="radio" name="difficulty" value="hard"><span data-text="hard"></span></label>
     </fieldset>
     <fieldset id="sides">
-      <legend>Bats</legend>
-      <label><input type="radio" name="bats" value="left"><span>Left</span></label>
-      <label><input type="radio" name="bats" value="right" checked><span>Right</span></label>
+      <legend data-text="bats"></legend>
+      <label><input type="radio" name="bats" value="left"><span data-text="batsLeft"></span></label>
+      <label><input type="radio" name="bats" value="right" checked><span data-text="batsRight"></span></label>
     </fieldset>
     <fieldset id="throws">
-      <legend>Pitcher</legend>
-      <label><input type="radio" name="throws" value="left"><span>Left</span></label>
-      <label><input type="radio" name="throws" value="right" checked><span>Right</span></label>
+      <legend data-text="pitcher"></legend>
+      <label><input type="radio" name="throws" value="left"><span data-text="throwsLeft"></span></label>
+      <label><input type="radio" name="throws" value="right" checked><span data-text="throwsRight"></span></label>
     </fieldset>
     </div>
     </div>
     <div class="go">
     <p id="menu-best"></p>
-    <button id="start" type="button">Play ball</button>
-    <button id="practice" type="button" class="secondary">Practice</button>
-    <p class="keys for-mouse">Hold click or Space to swing. Esc pauses. M mutes.</p>
-    <button type="button" class="secondary sound sound-row for-touch" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+    <button id="start" type="button" data-text="playBall"></button>
+    <button id="practice" type="button" class="secondary" data-text="practice"></button>
+    <p class="keys for-mouse" data-text="keys"></p>
+    <button type="button" class="secondary sound sound-row for-touch" data-label="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
     </div>
   </section>
 
   <section id="pause" class="panel" hidden>
-    <h2>Paused</h2>
-    <button id="resume" type="button">Resume</button>
-    <button id="restart" type="button" class="secondary">Restart round</button>
-    <button id="start-over" type="button" class="secondary derby-only">Start over from the menu</button>
-    <button id="end-practice" type="button" class="secondary practice-only" hidden>End practice</button>
+    <h2 data-text="paused"></h2>
+    <button id="resume" type="button" data-text="resume"></button>
+    <button id="restart" type="button" class="secondary" data-text="restartRound"></button>
+    <button id="start-over" type="button" class="secondary derby-only" data-text="startOver"></button>
+    <button id="end-practice" type="button" class="secondary practice-only" data-text="endPractice" hidden></button>
   </section>
 
   <section id="error" class="panel" role="alert" hidden>
-    <h2>The game couldn't start</h2>
+    <h2 data-text="couldNotStart"></h2>
     <p id="error-text"></p>
   </section>
 
-  <noscript><style>#loading { display: none; }</style>This game needs JavaScript.</noscript>
+  <noscript><style>#loading { display: none; }</style>
+    <p>This game needs JavaScript.</p>
+    <p lang="ja">このゲームにはJavaScriptが必要です。</p>
+    <p lang="zh-TW">這個遊戲需要 JavaScript。</p>
+  </noscript>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
