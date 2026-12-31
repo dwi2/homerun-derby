@@ -25,6 +25,7 @@ import { FT } from './config.js';
 // roof: a closed one. z: its middle. rim and top: heights at the edge and the middle.
 // turf: artificial, with dirt only round the bases.
 // fireworks: where they go off, if not behind the outfield.
+// name is in English, names in the other languages, and localName as the park itself writes it.
 // tour: two camera positions that the stadium picker drifts between.
 
 const POLE = { poleHeight: 12, poleHitRadius: 0.3 };
@@ -32,6 +33,7 @@ const POLE = { poleHeight: 12, poleHitRadius: 0.3 };
 export const DERBY = {
   id: 'derby',
   name: 'Derby Park',
+  names: { ja: 'ダービーパーク', 'zh-TW': '大賽球場' },
   localName: '',
   fence: { centreFt: 400, lineFt: 330, height: 3, ...POLE },
   foulGround: { width: 17, backstop: 18, wallHeight: 1.3 },
@@ -73,6 +75,7 @@ export const DERBY = {
 export const XINZHUANG = {
   id: 'xinzhuang',
   name: 'Xinzhuang Stadium',
+  names: { ja: '新荘野球場', 'zh-TW': '新莊棒球場' },
   localName: '新莊棒球場',
   fence: { centreFt: 400, lineFt: 325, height: 2.4, ...POLE },
   foulGround: { width: 16, backstop: 17, wallHeight: 1.4 },
@@ -157,6 +160,7 @@ export const XINZHUANG = {
 export const TAICHUNG = {
   id: 'taichung',
   name: 'Taichung Stadium',
+  names: { ja: '台中洲際野球場', 'zh-TW': '臺中洲際棒球場' },
   localName: '臺中洲際棒球場',
   fence: { centreFt: 400, lineFt: 325, height: 2.5, ...POLE },
   foulGround: { width: 17, backstop: 18, wallHeight: 1.4 },
@@ -252,6 +256,7 @@ export const TAICHUNG = {
 export const PAYPAY_DOME = {
   id: 'paypay-dome',
   name: 'Mizuho PayPay Dome',
+  names: { ja: 'みずほPayPayドーム', 'zh-TW': '瑞穗PayPay巨蛋' },
   localName: 'みずほPayPayドーム福岡',
   language: 'ja',
   fence: { centreFt: 122 / FT, lineFt: 100 / FT, gaps: { ft: 110 / FT, fromDeg: 7.5 }, height: 4.2, padding: 2.7, ...POLE },

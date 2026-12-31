@@ -17,7 +17,7 @@ import { createSession } from './session.js';
 import { createStadium } from './stadium.js';
 
 // Connects the rules and physics to the graphics, input and sound.
-export function startGame({ hud, storage, units }) {
+export function startGame({ hud, storage, units, text }) {
   // The biggest download by far, and only needed once the ball is in play. So
   // it arrives while the player picks a stadium.
   let physics = null;
@@ -35,7 +35,7 @@ export function startGame({ hud, storage, units }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
   const rig = createCameraRig(camera);
-  const stadium = createStadium(scene, units);
+  const stadium = createStadium(scene, units, text);
   stadium.show(hud.chosenPark());
   const players = createPlayers(scene, hud.chosenPark());
   const effects = createEffects(scene);
@@ -235,7 +235,7 @@ export function startGame({ hud, storage, units }) {
       try {
         await loadingPhysics;
       } catch {
-        hud.showError('The physics failed to load. Check your connection, then reload.');
+        hud.showError(text.physicsFailed);
         return;
       }
       hud.showWaiting(false);

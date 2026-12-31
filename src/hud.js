@@ -2,16 +2,10 @@ import { CONFIG } from './config.js';
 import { battingStats } from './game.js';
 import { percent } from './units.js';
 
-const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing', check: 'Check swing' };
-const PRACTICE_TEXT = { ...RESULT_TEXT, inPlay: 'In play', foul: 'Foul' };
-const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
-const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
-const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', end: 'Off the end of the bat', hands: 'In on the hands' };
-
 const SWIPE = 40; // pixels
 
 // getBest(mode, difficulty, park) -> {homers, longestFt}
-export function createHud(root, getBest, units, parks) {
+export function createHud(root, getBest, units, parks, text, language) {
   const el = (id) => root.getElementById(id);
   let best = { homers: 0, longestFt: 0 };
   let park = parks[0];
@@ -21,9 +15,7 @@ export function createHud(root, getBest, units, parks) {
 
   function showBest() {
     const { homers, longestFt } = getBest(chosen('mode'), chosen('difficulty'), park.id);
-    el('menu-best').textContent = homers
-      ? `Your best here: ${homers} ${homers === 1 ? 'homer' : 'homers'}, longest ${units.distance(longestFt)}`
-      : 'No best score here yet';
+    el('menu-best').textContent = homers ? text.bestHere(homers, units.distance(longestFt)) : text.noBest;
   }
   el('menu').addEventListener('change', showBest);
 
@@ -33,10 +25,11 @@ export function createHud(root, getBest, units, parks) {
   const dots = parks.map(() => el('park-dots').appendChild(root.createElement('span')));
 
   function showPark() {
-    const { name, localName, fence } = park;
+    const { localName, fence } = park;
+    const name = park.names?.[language] ?? park.name;
     const [line, centre] = [fence.lineFt, fence.centreFt].map(units.length);
     el('park-name').textContent = name;
-    el('park-local-name').textContent = localName;
+    el('park-local-name').textContent = localName === name ? '' : localName;
     el('park-local-name').lang = park.language ?? 'zh-Hant';
     el('park-size').textContent = `${line} · ${centre} · ${line} ${units.lengthName}`;
     el('menu-park').textContent = name;
@@ -95,7 +88,7 @@ export function createHud(root, getBest, units, parks) {
 
     // The player is ready before the physics is.
     showWaiting(on) {
-      el('start').textContent = on ? 'Loading…' : 'Play ball';
+      el('start').textContent = on ? text.page.loading : text.page.playBall;
       el('start').disabled = el('practice').disabled = el('change-park').disabled = on;
     },
 
@@ -168,9 +161,9 @@ export function createHud(root, getBest, units, parks) {
     resetMenu() {
       showBest();
       el('hud').hidden = true;
-      el('menu-title').textContent = 'Home Run Derby';
-      el('start').textContent = 'Play ball';
-      el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;
+      el('menu-title').textContent = text.page.title;
+      el('start').textContent = text.page.playBall;
+      el('menu-text').textContent = text.intro(CONFIG.outsPerRound);
       el('practice-text').hidden = false;
     },
     showMenu() {
@@ -182,11 +175,11 @@ export function createHud(root, getBest, units, parks) {
       el('hud').hidden = false;
       for (const node of root.querySelectorAll('.derby-only')) node.hidden = round.practice;
       for (const node of root.querySelectorAll('.practice-only')) node.hidden = !round.practice;
-      el('restart').textContent = round.practice ? 'Restart practice' : 'Restart round';
+      el('restart').textContent = round.practice ? text.restartPractice : text.page.restartRound;
       el('hud').classList.toggle('practice', round.practice);
       el('practice-text').hidden = true; // the menu shows a summary next
       best = getBest(round.mode, round.difficulty, round.park);
-      el('mode-label').textContent = `${round.practice ? 'Practice, ' : ''}${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
+      el('mode-label').textContent = text.list([...(round.practice ? ['practice'] : []), round.mode, round.difficulty].map((key) => text.page[key]));
       this.update(round);
       this.clearPitch();
     },
@@ -216,47 +209,49 @@ export function createHud(root, getBest, units, parks) {
     },
 
     showResult(result, swingInfo, practice) {
-      let text = (practice ? PRACTICE_TEXT : RESULT_TEXT)[result.kind];
+      let message = (practice && text.practiceResults[result.kind]) || text.results[result.kind];
       if (result.kind === 'miss') {
         const { mistimed, missed, stoppedAt } = swingInfo;
-        if (stoppedAt !== null) text = 'Went too far';
-        else if (mistimed) text = `Too ${mistimed}`;
-        else if (missed) text = MISS_TEXT[missed];
+        if (stoppedAt !== null) message = text.wentTooFar;
+        else if (mistimed) message = text.mistimed[mistimed];
+        else if (missed) message = text.missed[missed];
       }
-      el('result').textContent = text;
+      el('result').textContent = message;
       el('result').className = result.kind;
       if (result.distanceFt !== undefined) el('distance').textContent = units.distance(result.distanceFt);
     },
 
     showNewBest() {
       this.clearPitch();
-      el('result').textContent = 'New best!';
+      el('result').textContent = text.newBest;
       el('result').className = 'homer';
     },
 
     showSummary(round, isBest) {
       showBest();
       el('hud').hidden = true;
-      el('menu-title').textContent = `${round.homers} ${round.homers === 1 ? 'homer' : 'homers'}`;
+      el('menu-title').textContent = text.homers(round.homers);
       const longest = round.homers
-        ? `Longest ${units.distance(round.longestFt)}, ${units.distance(round.totalFt)} in total.`
-        : 'None left the park this time.';
-      el('menu-text').textContent = isBest ? `New best! ${longest}` : longest;
-      el('start').textContent = 'Play again';
+        ? text.summary(units.distance(round.longestFt), units.distance(round.totalFt))
+        : text.noHomers;
+      el('menu-text').textContent = isBest ? text.sentences([text.newBest, longest]) : longest;
+      el('start').textContent = text.playAgain;
       el('menu').hidden = false;
     },
 
     // Call resetMenu first.
     showPracticeSummary(round) {
       const { swings, contactRate, averageExitMph } = battingStats(round);
-      const text = [swings
-        ? `${swings} ${swings === 1 ? 'swing' : 'swings'}, ${percent(contactRate)} contact.`
-        : 'No swings this time.'];
-      if (averageExitMph !== null) text.push(`Average exit velocity ${units.speed(averageExitMph)}.`);
-      if (round.longestFt) text.push(`Longest hit ${units.distance(round.longestFt)}.`);
       el('practice-text').hidden = true;
-      el('menu-title').textContent = 'Practice over';
-      el('menu-text').textContent = text.join(' ');
+      el('menu-title').textContent = text.practiceOver;
+      el('menu-text').textContent = swings
+        ? text.practiceSummary({
+          swings,
+          contact: percent(contactRate),
+          exit: averageExitMph === null ? null : units.speed(averageExitMph),
+          longest: round.longestFt ? units.distance(round.longestFt) : null,
+        })
+        : text.noSwings;
       el('menu').hidden = false;
     },
 

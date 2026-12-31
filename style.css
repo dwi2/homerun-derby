@@ -59,8 +59,9 @@ button.secondary:hover { background: #f4f1e61a; }
 
 /* Stadium picker: the park fills the window, with the choice along the bottom. */
 #parks { position: fixed; inset: 0; pointer-events: none; text-align: center; }
-#loading { position: fixed; inset: 0; text-align: center; }
-#loading p { margin-top: 30vh; font-size: 24px; opacity: .8; animation: appear .3s .4s backwards; }
+/* Late enough that the script has usually translated it. */
+#loading { position: fixed; inset: 0; text-align: center; animation: appear .3s .4s backwards; }
+#loading p { margin-top: 30vh; font-size: 24px; opacity: .8; }
 @keyframes appear { from { opacity: 0; } }
 :is(#parks, #loading) h1 { margin-top: max(28px, env(safe-area-inset-top)); text-shadow: 0 2px 14px #000c; }
 .card { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 12px; padding: 18px; background: var(--board); border-radius: 6px; pointer-events: auto; }
@@ -170,4 +171,22 @@ label i { font-style: normal; }
   .settings .options label { min-height: 38px; padding: 5px 2px; font-size: 16px; }
   .settings legend { padding-bottom: 2px; }
   .go { grid-column: 1; align-self: end; }
+}
+
+/* Japanese words are longer, and have no spaces to break at. */
+:lang(ja) { word-break: auto-phrase; }
+:lang(ja) #result.homer { font-size: min(104px, 14vw, 22vh); }
+@media (max-width: 560px) {
+  :lang(ja) h1 { font-size: min(34px, 8.5vw); }
+}
+/* Japanese and Chinese lines are taller, so save space elsewhere. */
+@media (min-width: 561px) and (min-height: 481px) and (max-height: 900px) {
+  :is(:lang(ja), :lang(zh)) .panel { padding: 22px 32px; }
+  :is(:lang(ja), :lang(zh)) .panel p { margin-top: 8px; line-height: 1.35; }
+  :is(:lang(ja), :lang(zh)) fieldset { margin-top: 12px; }
+  :is(:lang(ja), :lang(zh)) label { padding: 8px 12px; }
+}
+/* A long homer widens the score bar, so the buttons go below it. */
+@media (max-width: 340px) {
+  #touch-buttons { top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
 }
