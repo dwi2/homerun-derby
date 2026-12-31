@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, DEG, RPM } from '../src/config.js';
-import { stepFlight } from '../src/aero.js';
-import { fieldBoxes, standsPoint, wallSegments } from '../src/ballpark.js';
-import { PARKS } from '../src/parks.js';
-import { solveRelease, speedRange } from '../src/pitching.js';
+import { stepFlight } from '../src/rules/aero.js';
+import { fieldBoxes, standsPoint, wallSegments } from '../src/parks/ballpark.js';
+import { PARKS } from '../src/parks/parks.js';
+import { solveRelease, speedRange } from '../src/rules/pitching.js';
 
 const { pos: view } = CONFIG.battingView;
 

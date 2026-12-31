@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
-import { createClock } from '../src/clock.js';
+import { createClock } from '../src/rules/clock.js';
 
 test('one second of 60 Hz frames is 240 steps', () => {
   const clock = createClock();

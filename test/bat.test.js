@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, DEG } from '../src/config.js';
-import { batAxes, batLean, BAT_PROFILE } from '../src/bat.js';
-import { aimOffsets, resolveContact } from '../src/contact.js';
+import { batAxes, batLean, BAT_PROFILE } from '../src/rules/bat.js';
+import { aimOffsets, resolveContact } from '../src/rules/contact.js';
 
 const { halfWidth, bottom, top } = CONFIG.zone;
 

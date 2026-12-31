@@ -76,23 +76,25 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `aimForgiveness` | Lower is easier in Aim mode |
 | `aimMargin` | How far outside the strike zone the bat can reach in Aim mode |
 
-The stadiums are described in `src/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. A stadium with a `canopy` gets the two-deck grandstand in `src/grandstand.js`. Its `names` are for the other languages. Parts that only one stadium has are drawn in their own file, as in `src/taichung.js` and `src/paypaydome.js`. A stadium with a `roof` is closed in, and `gaps` in its `fence` bring the wall nearer between centre and the lines.
+The stadiums are described in `src/parks/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. A stadium with a `canopy` gets the two-deck grandstand in `src/stadium/grandstand.js`. Its `names` are for the other languages. Parts that only one stadium has are drawn in their own file, as in `src/stadium/taichung.js` and `src/stadium/paypaydome.js`. A stadium with a `roof` is closed in, and `gaps` in its `fence` bring the wall nearer between centre and the lines.
 
 Some tests check that the default settings feel right, so they may fail while you experiment. In the browser console, `derby.session` and `derby.config` show the current round.
 
 ## How it fits together
 
-`src/session.js` runs a round (windup, pitch, flight, result) in fixed steps of 1/240 s and knows nothing about drawing. `src/app.js` connects it to the graphics, input and sound, and `src/main.js` is the small file that loads it all.
+`src/rules/session.js` runs a round (windup, pitch, flight, result) in fixed steps of 1/240 s and knows nothing about drawing. `src/app.js` connects it to the graphics, input and sound, and `src/main.js` is the small file that loads it all.
 
-| Files | Job |
+| In `src/` | Job |
 |---|---|
-| `aero`, `bat`, `contact`, `field`, `pitching`, `seams`, `game` | The rules, as plain functions |
-| `physics` | Rapier: the ball, ground, wall and stands |
-| `clock`, `session` | Time and the flow of a round |
-| `parks`, `ballpark` | The stadiums, and the shape of their walls, stands and dugouts |
-| `dragbat`, `quality` | Moving the bat by finger, and lighter graphics on slow devices |
-| `ball`, `stadium`, `grandstand`, `taichung`, `paypaydome`, `surfaces`, `bars`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
-| `hud`, `text`, `units`, `input`, `audio`, `batsound`, `rocketsound`, `crowdvoice`, `music`, `storage` | Menus, everything you read in each language, controls, sound, music and best scores |
+| `main.js`, `app.js`, `config.js` | Loading the page, connecting everything, and the numbers to tinker with |
+| [`rules/`](src/rules/README.md) | How a round plays out: pitches, swings, hits, physics and score |
+| [`parks/`](src/parks/README.md) | What each stadium is: distances, walls and shape |
+| [`stadium/`](src/stadium/README.md) | Drawing the stadium |
+| [`scene/`](src/scene/README.md) | Drawing everything else: players, ball, camera and effects |
+| [`ui/`](src/ui/README.md) | Menus, text in each language, controls and best scores |
+| [`sound/`](src/sound/README.md) | Sound and music |
+
+Each folder has a README that explains its files. `rules/` and `parks/` know nothing about drawing or the page, so they also run in Node, where the tests use them.
 
 ## Publishing
 
@@ -100,7 +102,7 @@ Every push to `main` runs the tests and, if they pass, publishes the game to Git
 
 `npm run build:site` bundles the game into `_site/` with Vite, which leaves out the parts of Three.js that aren't used. `npm run preview` serves that build at http://localhost:8000.
 
-To start quickly on a phone, the game loads in three steps: the page and `src/main.js`, then everything on screen (`src/app.js`), then the physics (`src/physics.js`), which is the biggest download and arrives while you pick a stadium. The browser uses `@dimforge/rapier3d`. The tests run in Node, which needs the `-compat` package of the same engine, so keep both at the same version (see `imports` in `package.json`).
+To start quickly on a phone, the game loads in three steps: the page and `src/main.js`, then everything on screen (`src/app.js`), then the physics (`src/rules/physics.js`), which is the biggest download and arrives while you pick a stadium. The browser uses `@dimforge/rapier3d`. The tests run in Node, which needs the `-compat` package of the same engine, so keep both at the same version (see `imports` in `package.json`).
 
 ## Licence
 

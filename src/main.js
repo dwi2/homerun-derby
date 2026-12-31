@@ -1,8 +1,8 @@
-import { createHud } from './hud.js';
-import { PARKS } from './parks.js';
-import { createStorage } from './storage.js';
-import { TEXT, languageFor, translatePage } from './text.js';
-import { unitsFor } from './units.js';
+import { createHud } from './ui/hud.js';
+import { PARKS } from './parks/parks.js';
+import { createStorage } from './ui/storage.js';
+import { TEXT, languageFor, translatePage } from './ui/text.js';
+import { unitsFor } from './ui/units.js';
 
 // Kept small so that it arrives quickly. The game itself follows.
 const storage = createStorage(() => window.localStorage);

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bankSegments, dugouts, foulOffset, roofHeight, standsPoint, wallOutline, wallSegments } from '../src/ballpark.js';
-import { fenceDistance, sprayDeg } from '../src/field.js';
-import { PARKS, PAYPAY_DOME } from '../src/parks.js';
+import { bankSegments, dugouts, foulOffset, roofHeight, standsPoint, wallOutline, wallSegments } from '../src/parks/ballpark.js';
+import { fenceDistance, sprayDeg } from '../src/parks/field.js';
+import { PARKS, PAYPAY_DOME } from '../src/parks/parks.js';
 
 for (const park of PARKS) {
   const outline = wallOutline(park);

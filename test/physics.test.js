@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { foulOffset, roofHeight } from '../src/ballpark.js';
+import { foulOffset, roofHeight } from '../src/parks/ballpark.js';
 import { CONFIG, DEG, MPH } from '../src/config.js';
-import { simulateFlight } from '../src/aero.js';
-import { launchState } from '../src/contact.js';
-import { fenceDistance, sprayDeg } from '../src/field.js';
-import { DERBY, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks.js';
-import { createPhysics } from '../src/physics.js';
+import { simulateFlight } from '../src/rules/aero.js';
+import { launchState } from '../src/rules/contact.js';
+import { fenceDistance, sprayDeg } from '../src/parks/field.js';
+import { DERBY, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
+import { createPhysics } from '../src/rules/physics.js';
 
 const physics = await createPhysics();
 const none = { x: 0, y: 0, z: 0 };

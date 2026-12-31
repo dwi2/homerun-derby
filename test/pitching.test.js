@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, MPH } from '../src/config.js';
-import { stepFlight } from '../src/aero.js';
-import { choosePitch, solveRelease, speedRange } from '../src/pitching.js';
+import { stepFlight } from '../src/rules/aero.js';
+import { choosePitch, solveRelease, speedRange } from '../src/rules/pitching.js';
 import { seeded } from './helpers.js';
 
 for (const mode of ['timing', 'aim']) {

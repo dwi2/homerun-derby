@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BARS, LOOP_SECONDS, MELODY, organNotes, TUNE_SECONDS } from '../src/music.js';
+import { BARS, LOOP_SECONDS, MELODY, organNotes, TUNE_SECONDS } from '../src/sound/music.js';
 
 test('every bar of the melody has three beats', () => {
   assert.equal(MELODY.length, 32);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
-import { swingProgress, swingTurn } from '../src/swing.js';
+import { swingProgress, swingTurn } from '../src/scene/swing.js';
 
 const { halfway, commit } = CONFIG.checkSwing;
 const swing = (held = null, toContact = 0.15) => ({

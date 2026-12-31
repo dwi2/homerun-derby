@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, FT } from '../src/config.js';
-import { stepFlight } from '../src/aero.js';
-import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/field.js';
-import { DERBY } from '../src/parks.js';
-import { aimOffsets, isCrushed, launchState, resolveContact, timingOffsets } from '../src/contact.js';
+import { stepFlight } from '../src/rules/aero.js';
+import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/parks/field.js';
+import { DERBY } from '../src/parks/parks.js';
+import { aimOffsets, isCrushed, launchState, resolveContact, timingOffsets } from '../src/rules/contact.js';
 import { gaussian, seeded } from './helpers.js';
 
 const perfect = resolveContact({ dt: 0, dy: 0.03, dx: 0 });

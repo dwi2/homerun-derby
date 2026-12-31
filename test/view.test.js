@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createAim } from '../src/aim.js';
-import { withinReach } from '../src/bat.js';
-import { homeFov, metresPerPixel } from '../src/camera.js';
+import { createAim } from '../src/scene/aim.js';
+import { withinReach } from '../src/rules/bat.js';
+import { homeFov, metresPerPixel } from '../src/scene/camera.js';
 import { CONFIG, DEG } from '../src/config.js';
-import { createDragBat } from '../src/dragbat.js';
-import { createQuality } from '../src/quality.js';
+import { createDragBat } from '../src/ui/dragbat.js';
+import { createQuality } from '../src/scene/quality.js';
 
 const { pos, fov } = CONFIG.battingView;
 const halfWidthAtPlate = (w, h) => pos.z * Math.tan((homeFov(w, h) * DEG) / 2) * (w / h);

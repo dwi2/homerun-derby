@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createInput, isSwingEvent } from '../src/input.js';
+import { createInput, isSwingEvent } from '../src/ui/input.js';
 
 const field = { closest: () => null };
 const button = { closest: (selector) => (selector.includes('button') ? {} : null) };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batCrack } from '../src/batsound.js';
+import { batCrack } from '../src/sound/batsound.js';
 import { seeded } from './helpers.js';
 
 const RATE = 48000;

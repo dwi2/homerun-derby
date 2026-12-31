@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEG, FT } from '../src/config.js';
-import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/field.js';
-import { DERBY, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks.js';
+import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/parks/field.js';
+import { DERBY, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
 
 const at = (deg, dist, y) => ({ x: dist * Math.sin(deg * DEG), y, z: -dist * Math.cos(deg * DEG) });
 
