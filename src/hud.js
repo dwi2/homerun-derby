@@ -13,11 +13,24 @@ export function createHud(root, getBest, units, parks, text, language) {
 
   const chosen = (name) => root.querySelector(`input[name="${name}"]:checked`).value;
 
+  // The slider's stops, from left to right
+  const levels = Object.keys(CONFIG.difficulty);
+  const chosenLevel = () => levels[el('difficulty').value];
+
+  function showLevel() {
+    const name = text.page[chosenLevel()];
+    el('difficulty-name').textContent = name;
+    el('difficulty').setAttribute('aria-valuetext', name);
+  }
+
   function showBest() {
-    const { homers, longestFt } = getBest(chosen('mode'), chosen('difficulty'), park.id);
+    const { homers, longestFt } = getBest(chosen('mode'), chosenLevel(), park.id);
     el('menu-best').textContent = homers ? text.bestHere(homers, units.distance(longestFt)) : text.noBest;
   }
-  el('menu').addEventListener('change', showBest);
+  el('menu').addEventListener('input', () => {
+    showLevel();
+    showBest();
+  });
 
   // ---- Stadium picker ----
 
@@ -84,7 +97,7 @@ export function createHud(root, getBest, units, parks, text, language) {
         });
       }
     },
-    choices: () => ({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats'), throws: chosen('throws') }),
+    choices: () => ({ mode: chosen('mode'), difficulty: chosenLevel(), bats: chosen('bats'), throws: chosen('throws') }),
 
     // The player is ready before the physics is.
     showWaiting(on) {
@@ -159,6 +172,7 @@ export function createHud(root, getBest, units, parks, text, language) {
     },
 
     resetMenu() {
+      showLevel();
       showBest();
       el('hud').hidden = true;
       el('menu-title').textContent = text.page.title;

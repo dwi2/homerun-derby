@@ -33,11 +33,15 @@ for (const [language, text] of Object.entries(TEXT)) {
   });
 }
 
-test('every difficulty can be chosen and has a name', () => {
+test('the slider has a stop for every difficulty, starts at Normal, and each has a name', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const offered = [...html.matchAll(/name="difficulty" value="([^"]*)"/g)].map((match) => match[1]);
-  assert.deepEqual(offered, Object.keys(CONFIG.difficulty));
-  for (const level of offered) for (const text of Object.values(TEXT)) assert.ok(text.page[level], level);
+  const [slider] = html.match(/<input [^>]*id="difficulty"[^>]*>/) ?? [];
+  assert.ok(slider);
+  const levels = Object.keys(CONFIG.difficulty);
+  const number = (name) => Number(slider.match(new RegExp(`${name}="(\\d+)"`))[1]);
+  assert.deepEqual([number('min'), number('max')], [0, levels.length - 1]);
+  assert.equal(levels[number('value')], 'normal');
+  for (const level of levels) for (const text of Object.values(TEXT)) assert.ok(text.page[level], level);
 });
 
 test('every type of pitch has a name in every language', () => {
