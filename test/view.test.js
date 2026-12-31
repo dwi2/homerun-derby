@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createAim } from '../src/aim.js';
+import { withinReach } from '../src/bat.js';
 import { homeFov, metresPerPixel } from '../src/camera.js';
 import { CONFIG, DEG } from '../src/config.js';
 import { createDragBat } from '../src/dragbat.js';
@@ -42,6 +45,37 @@ test('the bat stays around the zone, and comes straight back from the edge', () 
   assert.ok(edge.x > halfWidth && edge.x < 1 && edge.y < bottom && edge.y > 0);
   bat.move(-10, 0, 0.01);
   assert.ok(Math.abs(edge.x - bat.pos.x - 0.1) < 1e-9);
+});
+
+test('the mouse can only take the bat where a finger can', (t) => {
+  const [width, height] = [1280, 800];
+  globalThis.window = { innerWidth: width, innerHeight: height };
+  t.after(() => delete globalThis.window);
+  const { look } = CONFIG.battingView;
+  const camera = new THREE.PerspectiveCamera(fov, width / height, 0.1, 600);
+  camera.position.set(pos.x, pos.y, pos.z);
+  camera.lookAt(look.x, look.y, look.z);
+  camera.updateMatrixWorld();
+  const { cursorAt } = createAim(new THREE.Scene(), camera);
+  for (const [x, y, dx, dy] of [[0, 0, -1, -1], [width, 0, 1, -1], [0, height, -1, 1], [width, height, 1, 1]]) {
+    const bat = createDragBat();
+    bat.move(9999 * dx, 9999 * dy, 0.01);
+    assert.deepEqual(cursorAt(x, y), bat.pos);
+  }
+  // Inside the limits it goes exactly where the pointer is.
+  const spot = new THREE.Vector3(0.1, 0.7, 0).project(camera);
+  const at = cursorAt(((spot.x + 1) / 2) * width, ((1 - spot.y) / 2) * height);
+  assert.ok(Math.hypot(at.x - 0.1, at.y - 0.7) < 1e-6);
+});
+
+test('the bat reaches every pitch, and room to get under it, but no wider', () => {
+  const { halfWidth, bottom, top } = CONFIG.zone;
+  const { outside } = CONFIG.pitches.aim;
+  const wide = halfWidth + outside;
+  for (const x of [-wide, wide]) {
+    for (const y of [bottom - outside - 0.08, top + outside]) assert.deepEqual(withinReach({ x, y }), { x, y });
+    assert.equal(withinReach({ x: x * 3, y: top }).x, x);
+  }
 });
 
 function runQuality(frame, seconds, steps = 3) {

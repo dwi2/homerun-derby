@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BAT_PROFILE, batLean } from './bat.js';
+import { BAT_PROFILE, batLean, withinReach } from './bat.js';
 import { CONFIG } from './config.js';
 
 // The strike zone outline, and the bat-shaped cursor used in Aim mode.
@@ -46,14 +46,14 @@ export function createAim(scene, camera) {
   const platePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const point = new THREE.Vector3();
 
-  // Where a screen position lands on the upright plane above the plate.
+  // Where a screen position puts the bat, on the upright plane above the plate.
   function cursorAt(clientX, clientY) {
     raycaster.setFromCamera(
       new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, 1 - (clientY / window.innerHeight) * 2),
       camera,
     );
     if (!raycaster.ray.intersectPlane(platePlane, point)) return { x: 0, y: middle };
-    return { x: point.x, y: point.y };
+    return withinReach(point);
   }
 
   return {
