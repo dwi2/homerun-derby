@@ -5,8 +5,6 @@ import { stepFlight } from '../src/aero.js';
 import { choosePitch, solveRelease } from '../src/pitching.js';
 import { seeded } from './helpers.js';
 
-const speeds = { timing: [60, 70], aim: [68, 82] };
-
 for (const mode of ['timing', 'aim']) {
   for (const throws of ['right', 'left']) test(`${mode} pitches from a ${throws}-hander arrive on target and on time`, () => {
     const rng = seeded(11);
@@ -29,8 +27,7 @@ for (const mode of ['timing', 'aim']) {
       assert.ok(Math.abs(steps * CONFIG.step - release.time) <= CONFIG.step);
 
       const speed = Math.hypot(release.vel.x, release.vel.y, release.vel.z) / MPH;
-      const [min, max] = speeds[mode];
-      assert.ok(speed >= min - 0.01 && speed <= max + 0.01, `${speed} mph`);
+      assert.ok(Math.abs(speed - pitch.speedMph) < 0.01, `${speed} mph`);
     }
   });
 }
@@ -61,16 +58,17 @@ test('sliders break away from the throwing arm', () => {
   }
 });
 
-test('Timing pitches are strikes; Aim mixes three pitch types', () => {
+test('Timing pitches are strikes; both modes mix three pitch types on Hard', () => {
   const rng = seeded(3);
   const { halfWidth, bottom, top } = CONFIG.zone;
-  const types = new Set();
+  const types = { timing: new Set(), aim: new Set() };
   for (let i = 0; i < 200; i++) {
-    const { target } = choosePitch('timing', rng);
+    const { type, target } = choosePitch('timing', rng);
     assert.ok(Math.abs(target.x) <= halfWidth && target.y >= bottom && target.y <= top);
-    types.add(choosePitch('aim', rng).type);
+    types.timing.add(type);
+    types.aim.add(choosePitch('aim', rng).type);
   }
-  assert.deepEqual([...types].sort(), ['curve', 'fastball', 'slider']);
+  for (const seen of Object.values(types)) assert.deepEqual([...seen].sort(), ['curve', 'fastball', 'slider']);
 });
 
 test('easier levels throw slower pitches', () => {
@@ -79,20 +77,35 @@ test('easier levels throw slower pitches', () => {
   assert.ok(speed(easy) < speed(normal) && speed(normal) < speed(hard));
 });
 
-test('easier levels throw mostly fastballs in Aim mode', () => {
-  const breakingShare = (level) => {
-    const rng = seeded(13);
-    let breaking = 0;
-    for (let i = 0; i < 3000; i++) if (choosePitch('aim', rng, level).type !== 'fastball') breaking++;
-    return breaking / 3000;
-  };
-  const { easy, normal, hard } = CONFIG.difficulty;
-  assert.ok(Math.abs(breakingShare(easy) - 0.1) < 0.03);
-  assert.ok(Math.abs(breakingShare(normal) - 0.3) < 0.03);
-  assert.ok(Math.abs(breakingShare(hard) - 2 / 3) < 0.03);
+for (const [name, mph] of [['hard', 85], ['professional', 95]]) test(`${name} fastballs are around ${mph} mph in both modes, and breaking balls are slower`, () => {
+  const level = CONFIG.difficulty[name];
+  for (const mode of ['timing', 'aim']) {
+    const rng = seeded(21);
+    const speeds = { fastball: [], curve: [], slider: [] };
+    for (let i = 0; i < 600; i++) {
+      const pitch = choosePitch(mode, rng, level);
+      speeds[pitch.type].push(pitch.speedMph);
+    }
+    const { fastball, curve, slider } = speeds;
+    const average = fastball.reduce((a, b) => a + b) / fastball.length;
+    assert.ok(Math.abs(average - mph) < 0.5, `${mode} ${average}`);
+    assert.ok(Math.min(...fastball) >= mph - 3 && Math.max(...fastball) <= mph + 3);
+    assert.ok(Math.max(...curve) < Math.min(...slider));
+    assert.ok(Math.max(...slider) < Math.min(...fastball));
+  }
 });
 
-test('Timing mode never throws a breaking ball', () => {
-  const rng = seeded(14);
-  for (let i = 0; i < 300; i++) assert.equal(choosePitch('timing', rng).type, 'fastball');
+test('harder levels throw more breaking balls, and Aim mode fewer than Timing', () => {
+  const shares = { timing: { easy: 0, normal: 0, hard: 0.45, professional: 2 / 3 }, aim: { easy: 0.1, normal: 0.2, hard: 0.3, professional: 0.45 } };
+  for (const [mode, levels] of Object.entries(shares)) {
+    for (const [name, share] of Object.entries(levels)) {
+      const rng = seeded(13);
+      const thrown = { fastball: 0, curve: 0, slider: 0 };
+      for (let i = 0; i < 3000; i++) thrown[choosePitch(mode, rng, CONFIG.difficulty[name]).type]++;
+      for (const type of ['curve', 'slider']) {
+        assert.ok(Math.abs(thrown[type] / 3000 - share / 2) < 0.03, `${mode} ${name} ${type}`);
+        if (!share) assert.equal(thrown[type], 0);
+      }
+    }
+  }
 });

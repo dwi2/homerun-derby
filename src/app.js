@@ -124,7 +124,7 @@ export function startGame({ hud, storage, units, text }) {
       stadium.showScore(session.round);
       if (event.result.kind !== 'homer') effects.fade();
       audio.react(crowdReaction(event.result));
-      hud.showResult(event.result, session.swingInfo, session.round.practice);
+      hud.showResult(event.result, session.swingInfo, session.round.practice, session.pitch);
     }
     if (event.type === 'roundOver') {
       const isBest = storage.saveRound(event.round);

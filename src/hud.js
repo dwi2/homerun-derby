@@ -198,7 +198,7 @@ export function createHud(root, getBest, units, parks, text, language) {
     clearPitch() {
       el('result').textContent = '';
       el('result').className = '';
-      el('readout').hidden = true;
+      el('readout').hidden = el('pitch-readout').hidden = true;
     },
 
     showHit(hit) {
@@ -208,7 +208,7 @@ export function createHud(root, getBest, units, parks, text, language) {
       el('readout').hidden = false;
     },
 
-    showResult(result, swingInfo, practice) {
+    showResult(result, swingInfo, practice, pitch) {
       let message = (practice && text.practiceResults[result.kind]) || text.results[result.kind];
       if (result.kind === 'miss') {
         const { mistimed, missed, stoppedAt } = swingInfo;
@@ -218,6 +218,12 @@ export function createHud(root, getBest, units, parks, text, language) {
       }
       el('result').textContent = message;
       el('result').className = result.kind;
+      // What it was, if the batter let it go.
+      if (result.kind === 'take' || result.kind === 'check') {
+        el('pitch-speed').textContent = units.speed(pitch.speedMph);
+        el('pitch-type').textContent = text.pitches[pitch.type];
+        el('pitch-readout').hidden = false;
+      }
       if (result.distanceFt !== undefined) el('distance').textContent = units.distance(result.distanceFt);
     },
 

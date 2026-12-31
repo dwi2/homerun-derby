@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { CONFIG } from '../src/config.js';
 import { PARKS } from '../src/parks.js';
 import { TEXT, languageFor } from '../src/text.js';
 
@@ -31,6 +32,17 @@ for (const [language, text] of Object.entries(TEXT)) {
     for (const key of keys) assert.equal(typeof text.page[key], 'string', key);
   });
 }
+
+test('every difficulty can be chosen and has a name', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const offered = [...html.matchAll(/name="difficulty" value="([^"]*)"/g)].map((match) => match[1]);
+  assert.deepEqual(offered, Object.keys(CONFIG.difficulty));
+  for (const level of offered) for (const text of Object.values(TEXT)) assert.ok(text.page[level], level);
+});
+
+test('every type of pitch has a name in every language', () => {
+  for (const text of Object.values(TEXT)) assert.deepEqual(Object.keys(text.pitches), Object.keys(CONFIG.pitchSpin));
+});
 
 test('every stadium has a name in every language', () => {
   for (const park of PARKS) {

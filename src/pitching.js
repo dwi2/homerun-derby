@@ -11,18 +11,23 @@ export function releasePoint(throws) {
   return { x: x * mirror(throws), y, z };
 }
 
+// The slowest and fastest a type of pitch is thrown, in mph.
+export function speedRange(mode, type, level) {
+  return level.speedMph?.[type] ?? CONFIG.pitches[mode].speedMph.map((mph) => mph * level.pitchSpeed);
+}
+
 export function choosePitch(mode, rng, level = CONFIG.difficulty.hard, throws = 'right') {
-  const { speedMph, breaking, outside } = CONFIG.pitches[mode];
+  const { outside } = CONFIG.pitches[mode];
   const { halfWidth, bottom, top } = CONFIG.zone;
   // One roll decides both whether the ball breaks and which way.
-  const roll = rng() / level.breaking;
-  const type = (roll < 1 && breaking[Math.floor(roll * breaking.length)]) || 'fastball';
+  const roll = rng() / level.breaking[mode];
+  const type = roll < 0.5 ? 'curve' : roll < 1 ? 'slider' : 'fastball';
   const rpm = CONFIG.pitchSpin[type];
   const side = mirror(throws);
   return {
     type,
     throws,
-    speedMph: between(speedMph[0], speedMph[1], rng) * level.pitchSpeed,
+    speedMph: between(...speedRange(mode, type, level), rng),
     spin: { x: rpm.x * RPM, y: side * rpm.y * RPM, z: side * rpm.z * RPM },
     target: {
       x: between(-halfWidth - outside, halfWidth + outside, rng),
