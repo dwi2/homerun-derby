@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 import { battingStats } from './game.js';
 import { percent } from './units.js';
 
-const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing' };
+const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing', check: 'Check swing' };
 const PRACTICE_TEXT = { ...RESULT_TEXT, inPlay: 'In play', foul: 'Foul' };
 const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
 const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
@@ -218,8 +218,9 @@ export function createHud(root, getBest, units, parks) {
     showResult(result, swingInfo, practice) {
       let text = (practice ? PRACTICE_TEXT : RESULT_TEXT)[result.kind];
       if (result.kind === 'miss') {
-        const { mistimed, missed } = swingInfo;
-        if (mistimed) text = `Too ${mistimed}`;
+        const { mistimed, missed, stoppedAt } = swingInfo;
+        if (stoppedAt !== null) text = 'Went too far';
+        else if (mistimed) text = `Too ${mistimed}`;
         else if (missed) text = MISS_TEXT[missed];
       }
       el('result').textContent = text;

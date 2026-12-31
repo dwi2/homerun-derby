@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BAT_PROFILE } from './bat.js';
 import { CONFIG, DEG } from './config.js';
+import { swingProgress, swingTurn } from './swing.js';
 import { paint } from './textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -222,7 +223,10 @@ function blendKeys(keys, t) {
   while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
   const [t0, a] = keys[i];
   const [t1, b] = keys[i + 1];
-  const f = smooth(clamp01((t - t0) / (t1 - t0)));
+  return mix(a, b, smooth(clamp01((t - t0) / (t1 - t0))));
+}
+
+function mix(a, b, f) {
   const out = {};
   for (const name of Object.keys(a)) {
     out[name] = a[name].isVector3 ? a[name].clone().lerp(b[name], f) : a[name] + (b[name] - a[name]) * f;
@@ -269,7 +273,6 @@ const PITCH_KEYS = [
 
 const HANDS = 0.1; // from the knob
 const SWEET_SPOT = CONFIG.bat.length - CONFIG.bat.sweetSpotFromEnd - HANDS; // from the hands
-const FOLLOW_THROUGH = 0.32;
 
 // yaw: 0 points the bat across the plate, 90 degrees points it at the pitcher.
 const batDirection = (yaw, lift) => v(Math.cos(yaw) * Math.cos(lift), Math.sin(lift), -Math.sin(yaw) * Math.cos(lift));
@@ -285,7 +288,7 @@ const FINISH = {
 
 function contactPose(swing, side) {
   // An early swing meets the ball with the bat turned further round.
-  const yaw = (swing.hit ? -swing.hit.sprayDeg * side * 0.5 : 0) * DEG;
+  const yaw = -swing.sprayDeg * side * 0.5 * DEG;
   const lift = -swing.lean;
   const sweetSpot = v(swing.batAt.x * side, swing.batAt.y, 0);
   const hands = sweetSpot.addScaledVector(batDirection(yaw, lift), -SWEET_SPOT);
@@ -297,6 +300,14 @@ function contactPose(swing, side) {
     yaw, lift, footL: v(-0.95, 0, -0.42), footR: v(-0.95, 0.05, 0.42),
   };
 }
+
+// The batter during a swing, before the bat goes back. from: the stance it started in.
+function swingPose(swing, from, contact, time) {
+  const turned = swingTurn(swingProgress(swing, time));
+  return turned <= 1 ? mix(from, contact, turned) : mix(contact, FINISH, turned - 1);
+}
+
+const BAT_BACK = 0.3; // seconds to take the bat back to the shoulder, at the end of CONFIG.recovery
 
 function createBat(parent) {
   const geometry = new THREE.LatheGeometry(BAT_PROFILE.map(([radius, y]) => new THREE.Vector2(radius, y - HANDS)), 20);
@@ -338,32 +349,24 @@ export function createPlayers(scene, firstPark) {
     const side = bats === 'left' ? -1 : 1;
     batter.scale.x = side;
     mirrorNumber(side < 0);
-    const swing = session?.swingInfo;
+    const swing = session?.batSwing;
     // Waggle the bat while waiting.
-    const stance = {
+    const stanceAt = (t) => ({
       ...LOAD,
-      yaw: LOAD.yaw + Math.sin(time * 2.6) * 0.07,
-      lift: LOAD.lift + Math.sin(time * 5.2) * 0.04,
-      chest: LOAD.chest.clone().add(v(0, Math.sin(time * 2.1) * 0.006, 0)),
-    };
+      yaw: LOAD.yaw + Math.sin(t * 2.6) * 0.07,
+      lift: LOAD.lift + Math.sin(t * 5.2) * 0.04,
+      chest: LOAD.chest.clone().add(v(0, Math.sin(t * 2.1) * 0.006, 0)),
+    });
+    const stance = stanceAt(time);
     let pose = stance;
-    const resetAt = swing ? swing.contactAt + 1.1 : Infinity;
-    if (swing && time > resetAt) {
-      // Walk the bat back to the shoulder. Yaw 215 and -150 degrees are nearly the same way round.
-      pose = blendKeys([[resetAt, FINISH], [resetAt + 0.5, { ...stance, yaw: stance.yaw + 2 * Math.PI }]], time);
-    } else if (swing) {
-      const contact = contactPose(swing, side);
-      pose = blendKeys(
-        [[swing.start, LOAD], [swing.contactAt, contact], [swing.contactAt + FOLLOW_THROUGH, FINISH]],
-        time,
-      );
-      // Speed up into the ball instead of easing to a stop at contact.
-      const intoBall = clamp01((time - swing.start) / Math.max(0.01, swing.contactAt - swing.start));
-      const past = clamp01((time - swing.contactAt) / FOLLOW_THROUGH);
-      const [from, to, f] = past > 0 ? [contact, FINISH, 1 - (1 - past) ** 2.2] : [LOAD, contact, intoBall ** 1.8];
-      pose.yaw = from.yaw + (to.yaw - from.yaw) * f;
-      pose.lift = from.lift + (to.lift - from.lift) * f;
-      pose.hands = from.hands.clone().lerp(to.hands, f);
+    if (swing) {
+      const { heldUp, full } = CONFIG.recovery;
+      const held = swing.stoppedAt !== null;
+      const ready = held ? swing.stoppedAt + heldUp : swing.contactAt + full;
+      if (time < ready) pose = swingPose(swing, stanceAt(swing.start), contactPose(swing, side), time);
+      // Yaw 215 and -150 degrees are nearly the same way round, so a full swing goes on round.
+      const back = held ? stance : { ...stance, yaw: stance.yaw + 2 * Math.PI };
+      if (time < ready && time > ready - BAT_BACK) pose = blendKeys([[ready - BAT_BACK, pose], [ready, back]], time);
     }
     const direction = batDirection(pose.yaw, pose.lift);
     bat.position.copy(pose.hands);
@@ -372,7 +375,7 @@ export function createPlayers(scene, firstPark) {
       ...pose,
       handL: pose.hands.clone().addScaledVector(direction, -0.05),
       handR: pose.hands.clone().addScaledVector(direction, 0.05),
-      lookAt: swing?.hit && time > swing.contactAt ? v(0, 1, -40) : v(-0.3, 1, -18),
+      lookAt: session?.swingInfo?.hit && time > swing.contactAt ? v(0, 1, -40) : v(-0.3, 1, -18),
     });
   }
 

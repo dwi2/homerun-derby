@@ -28,27 +28,29 @@ Open http://localhost:8000. Run the tests with `npm test`.
 
 ## Play
 
-You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is free.
+You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is free, and so is a check swing.
 
 **Practice** has unlimited outs and doesn't count homers or touch your best scores. It shows your swings, contact rate (fouls included), average exit velocity and longest fair hit instead, homer or not. To finish, pause and choose End practice.
 
 | Input | Action |
 |---|---|
-| Click or Space | Swing |
+| Click or Space | Swing. Hold it for a full swing, or let go at once for a check swing |
 | Mouse | Place the bat (Aim + timing) |
 | Esc | Pause or resume. While paused, you can also restart the round, or start over from the menu with different settings |
 | M | Sound and music on or off |
 
 On a touchscreen, use the Pause and Sound buttons, and:
 
-- **Timing:** tap anywhere to swing.
-- **Aim + timing:** drag anywhere to move the bat, and lift your finger to swing. Lifting between pitches does nothing. To let a pitch go, don't touch, or keep holding until it has passed.
+- **Timing:** touch anywhere and hold to swing. Lift at once for a check swing.
+- **Aim + timing:** drag anywhere to move the bat, and lift your finger to swing. Touch again at once for a check swing. Between pitches, lifting after a drag only leaves the bat there, and a quick tap takes a practice swing. To let a pitch go, don't touch, or keep holding until it has passed.
 
 How it plays:
 
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
 - **Read the seams:** the ball's red seams spin as they would on a real pitch, slowed down so that you can follow them. A fastball's climb, a curveball's tumble downward, and a slider's whirl like a propeller facing you. All three come up in Aim mode.
+- **Check swing:** hold up within 0.1 seconds and the swing doesn't count. A moment later and the bat has gone too far, which is an out. After 0.125 seconds, or once the bat has hit the ball, it's a full swing.
+- **Practice swings:** swing whenever you like before the pitcher lets go. It's free and isn't counted, but the bat has to get back to the shoulder before the next swing, so don't leave it too late.
 - **Early or late:** early swings pull the ball, late swings go the other way.
 - **Stadiums:** pick one on the first screen by swiping, with the arrows or with the arrow keys. **Derby Park** is the default. **Xinzhuang Stadium** (新莊棒球場) is modelled on the ballpark in New Taipei: its outfield distances are the published ones, and the rest is judged from photos. Walls, seats and distances differ, so best scores are kept for each stadium. There the batter wears a uniform based on the Fubon Guardians' home one: white with blue pinstripes and a blue cap. **Taichung Stadium** (臺中洲際棒球場) is made the same way, with its red arches, the hall shaped like a baseball and the shopping plaza behind right field. The batter there wears all yellow with navy trim, after the CTBC Brothers' home uniform. **Mizuho PayPay Dome** (みずほPayPayドーム福岡) is the first with a roof: its published distances, the net-topped fence and Home Run Terrace, which bring the gaps in to 110 m, one long curved screen, and a batter in white, black and yellow after the SoftBank Hawks' home uniform. A very high pop-up can hit the roof and stays in play. Set a new best there and the roof opens; click, tap or press Space to skip that.
 - **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. In Aim mode, easier levels also throw fewer curves and sliders. Best scores are kept for each stadium, mode and difficulty.
@@ -63,6 +65,7 @@ Nearly every number is in `src/config.js`. Change one and reload.
 |---|---|
 | `difficulty` | Timing window, pitch speed and luck for each level |
 | `contact.maxExitMph` | How hard a perfect swing hits |
+| `checkSwing` | How soon you have to hold up for a check swing |
 | `air.cd` | Air drag. Lower means longer homers |
 | `gravity` | 1.62 is the Moon |
 | `battingView` | Camera position while batting. Lower shows more break but flattens the pitch |
