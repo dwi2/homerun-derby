@@ -102,6 +102,8 @@ Every push to `main` runs the tests and, if they pass, publishes the game to Git
 
 `npm run build:site` bundles the game into `_site/` with Vite, which leaves out the parts of Three.js that aren't used. `npm run preview` serves that build at http://localhost:8000.
 
+When someone shares the link, social networks show the title, description and picture from the tags at the top of `index.html`. The picture is `public/social.jpg`, a 1200 × 630 crop of `docs/screenshots/batting.jpg`. If the site moves, change the full addresses in those tags. The icon is `public/icon.svg`, and the two PNG files beside it are the same picture for browsers and phones that need one.
+
 To start quickly on a phone, the game loads in three steps: the page and `src/main.js`, then everything on screen (`src/app.js`), then the physics (`src/rules/physics.js`), which is the biggest download and arrives while you pick a stadium. The browser uses `@dimforge/rapier3d`. The tests run in Node, which needs the `-compat` package of the same engine, so keep both at the same version (see `imports` in `package.json`).
 
 ## Licence
