@@ -30,6 +30,12 @@ test('seen from the plate, fastball seams climb and curveball seams drop', () =>
   assert.ok(seenSpin(pitchOf('curve')).x > 0);
 });
 
+test('a changeup climbs like a fastball, but slower and tilted', () => {
+  const [changeup, fastball] = ['changeup', 'fastball'].map((type) => seenSpin(pitchOf(type)));
+  assert.ok(changeup.x < 0 && changeup.x > fastball.x);
+  assert.ok(Math.abs(changeup.y) > Math.abs(changeup.x) / 2);
+});
+
 test('a slider whirls about a point that faces the batter, the other way from a left-hander', () => {
   const [right, left] = ['right', 'left'].map((throws) => seenSpin(pitchOf('slider', throws)));
   assert.ok(right.z / Math.hypot(right.x, right.y, right.z) > 0.85);
@@ -39,7 +45,7 @@ test('a slider whirls about a point that faces the batter, the other way from a 
 });
 
 test('no pitch turns too far between frames to follow, even at 30 frames a second', () => {
-  for (const type of ['fastball', 'curve', 'slider']) {
+  for (const type of Object.keys(CONFIG.pitchSpin)) {
     const { x, y, z } = seenSpin(pitchOf(type));
     const perFrame = (Math.hypot(x, y, z) * CONFIG.seams.slow) / 30;
     // Past half the gap between seams, it would seem to turn backwards.

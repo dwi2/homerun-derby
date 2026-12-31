@@ -51,17 +51,17 @@ export const CONFIG = {
   // pitchSpeed: multiplies the speeds in pitches, below.
   // speedMph: speeds for each type of pitch instead, the same in both modes.
   // scatter: how much luck there is in Timing mode's bat height. 0 is none.
-  // breaking: share of curves and sliders in each mode. The rest are fastballs.
+  // breaking: share of curves, sliders and changeups in each mode. The rest are fastballs.
   difficulty: {
     easy: { window: 0.14, pitchSpeed: 0.85, scatter: 0.6, breaking: { timing: 0, aim: 0.1 } },
     normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85, breaking: { timing: 0, aim: 0.2 } },
     hard: {
       window: 0.09, scatter: 1, breaking: { timing: 0.45, aim: 0.3 },
-      speedMph: { fastball: [83, 87], curve: [70, 74], slider: [76, 80] },
+      speedMph: { fastball: [83, 87], curve: [70, 74], slider: [76, 80], changeup: [73, 77] },
     },
     professional: {
       window: 0.08, scatter: 1, breaking: { timing: 2 / 3, aim: 0.45 },
-      speedMph: { fastball: [93, 97], curve: [78, 82], slider: [85, 88] },
+      speedMph: { fastball: [93, 97], curve: [78, 82], slider: [85, 88], changeup: [83, 87] },
     },
   },
 
@@ -114,12 +114,15 @@ export const CONFIG = {
     timing: { speedMph: [60, 70], outside: 0 },
     aim: { speedMph: [68, 82], outside: 0.1 },
   },
+  // A changeup's speed next to a fastball's, on levels without their own speedMph.
+  changeupSpeed: 0.88,
   // Spin in rpm around each axis, for a ball travelling toward the plate
   // from a right-hander. y and z flip for a left-hander.
   pitchSpin: {
     fastball: { x: -1500, y: 0, z: 0 },
     curve: { x: 2200, y: 0, z: 0 },
     slider: { x: 0, y: 2000, z: 0 },
+    changeup: { x: -700, y: -1000, z: 0 },
   },
   // How the ball's seams are drawn. None of it changes where a pitch goes.
   // width: of the seam, in ball radiuses. About twice a real one, to show up.

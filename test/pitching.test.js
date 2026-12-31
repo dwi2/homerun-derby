@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, MPH } from '../src/config.js';
 import { stepFlight } from '../src/aero.js';
-import { choosePitch, solveRelease } from '../src/pitching.js';
+import { choosePitch, solveRelease, speedRange } from '../src/pitching.js';
 import { seeded } from './helpers.js';
 
 for (const mode of ['timing', 'aim']) {
@@ -58,7 +58,31 @@ test('sliders break away from the throwing arm', () => {
   }
 });
 
-test('Timing pitches are strikes; both modes mix three pitch types on Hard', () => {
+test('a changeup is slower than a fastball, sinks more and drifts toward the throwing arm', () => {
+  // Where a pitch ends up, next to where it was heading at release.
+  const bend = (type, throws, mph) => {
+    let pitch;
+    const rng = seeded(19);
+    do pitch = choosePitch('aim', rng, CONFIG.difficulty.professional, throws); while (pitch.type !== type);
+    const target = { x: 0, y: 0.775, z: 0 };
+    const { pos, vel } = solveRelease({ ...pitch, target, speedMph: mph ?? pitch.speedMph });
+    return { x: target.x - (pos.x - (vel.x / vel.z) * pos.z), y: target.y - (pos.y - (vel.y / vel.z) * pos.z) };
+  };
+  for (const [throws, arm] of [['right', -1], ['left', 1]]) {
+    assert.ok(bend('changeup', throws).x * arm > 0.05, throws);
+    assert.ok(bend('changeup', throws).y < bend('fastball', throws).y - 0.1);
+    assert.ok(bend('changeup', throws, 85).y < bend('fastball', throws, 85).y - 0.03, 'not only from being slower');
+  }
+  for (const level of Object.values(CONFIG.difficulty)) {
+    for (const mode of ['timing', 'aim']) {
+      const middle = (type) => speedRange(mode, type, level).reduce((a, b) => a + b) / 2;
+      const share = middle('changeup') / middle('fastball');
+      assert.ok(share > 0.84 && share < 0.92, `${mode} ${share}`);
+    }
+  }
+});
+
+test('Timing pitches are strikes; both modes mix every pitch type on Hard', () => {
   const rng = seeded(3);
   const { halfWidth, bottom, top } = CONFIG.zone;
   const types = { timing: new Set(), aim: new Set() };
@@ -68,7 +92,7 @@ test('Timing pitches are strikes; both modes mix three pitch types on Hard', () 
     types.timing.add(type);
     types.aim.add(choosePitch('aim', rng).type);
   }
-  for (const seen of Object.values(types)) assert.deepEqual([...seen].sort(), ['curve', 'fastball', 'slider']);
+  for (const seen of Object.values(types)) assert.deepEqual([...seen].sort(), Object.keys(CONFIG.pitchSpin).sort());
 });
 
 test('easier levels throw slower pitches', () => {
@@ -81,17 +105,17 @@ for (const [name, mph] of [['hard', 85], ['professional', 95]]) test(`${name} fa
   const level = CONFIG.difficulty[name];
   for (const mode of ['timing', 'aim']) {
     const rng = seeded(21);
-    const speeds = { fastball: [], curve: [], slider: [] };
+    const speeds = { fastball: [], curve: [], slider: [], changeup: [] };
     for (let i = 0; i < 600; i++) {
       const pitch = choosePitch(mode, rng, level);
       speeds[pitch.type].push(pitch.speedMph);
     }
-    const { fastball, curve, slider } = speeds;
+    const { fastball, curve, slider, changeup } = speeds;
     const average = fastball.reduce((a, b) => a + b) / fastball.length;
     assert.ok(Math.abs(average - mph) < 0.5, `${mode} ${average}`);
     assert.ok(Math.min(...fastball) >= mph - 3 && Math.max(...fastball) <= mph + 3);
     assert.ok(Math.max(...curve) < Math.min(...slider));
-    assert.ok(Math.max(...slider) < Math.min(...fastball));
+    assert.ok(Math.max(...slider, ...changeup) < Math.min(...fastball) - 2);
   }
 });
 
@@ -100,10 +124,10 @@ test('harder levels throw more breaking balls, and Aim mode fewer than Timing', 
   for (const [mode, levels] of Object.entries(shares)) {
     for (const [name, share] of Object.entries(levels)) {
       const rng = seeded(13);
-      const thrown = { fastball: 0, curve: 0, slider: 0 };
+      const thrown = { fastball: 0, curve: 0, slider: 0, changeup: 0 };
       for (let i = 0; i < 3000; i++) thrown[choosePitch(mode, rng, CONFIG.difficulty[name]).type]++;
-      for (const type of ['curve', 'slider']) {
-        assert.ok(Math.abs(thrown[type] / 3000 - share / 2) < 0.03, `${mode} ${name} ${type}`);
+      for (const type of ['curve', 'slider', 'changeup']) {
+        assert.ok(Math.abs(thrown[type] / 3000 - share / 3) < 0.03, `${mode} ${name} ${type}`);
         if (!share) assert.equal(thrown[type], 0);
       }
     }
