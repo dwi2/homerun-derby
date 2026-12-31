@@ -18,7 +18,7 @@ function whereMissed({ dy, dx }) {
 
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
-export function createSession({ physics, park = DERBY, mode, difficulty, bats = 'right', throws = 'right', rng }) {
+export function createSession({ physics, park = DERBY, mode, difficulty, bats = 'right', throws = 'right', practice = false, rng }) {
   physics.setPark(park);
   const level = CONFIG.difficulty[difficulty];
   const { timing } = CONFIG;
@@ -26,7 +26,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
   let phase = null;
   let phaseStart = 0;
   let windupTime = timing.windup;
-  let round = createRound(mode, difficulty, park.id);
+  let round = createRound(mode, difficulty, park.id, practice);
   let pitch = null;
   let release = null;
   let arrivalTime = 0;

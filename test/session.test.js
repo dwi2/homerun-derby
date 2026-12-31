@@ -116,6 +116,16 @@ test('ten late swings end the round, and then nothing moves', () => {
   assert.equal(session.time, time);
 });
 
+test('practice carries on past ten late swings', () => {
+  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', practice: true, rng: seeded(1) });
+  const events = [];
+  for (let i = 0; i < 12; i++) events.push(...playPitch(session, 0.12));
+  events.push(...runUntil(session, inPhase('windup')));
+  assert.equal(session.round.swings, 12);
+  assert.equal(session.round.outs, 0);
+  assert.equal(find(events, 'roundOver'), undefined);
+});
+
 test('the round plays at the chosen difficulty', () => {
   const easy = newSession(1, 'timing', 'easy');
   assert.equal(easy.round.difficulty, 'easy');

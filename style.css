@@ -16,7 +16,7 @@ h1, h2, p, dl, dd { margin: 0; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 .score { position: absolute; top: 20px; left: 20px; display: flex; background: var(--board); border-radius: 4px; }
 .score div { padding: 10px 18px; text-align: center; min-width: 84px; }
-.score div + div { border-left: 1px solid var(--line); }
+.score div:not([hidden]) ~ div { border-left: 1px solid var(--line); }
 dt { font-size: 14px; opacity: .8; }
 dd { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #mode-label, #muted { position: absolute; top: 20px; right: 20px; background: var(--board); padding: 8px 14px; border-radius: 4px; }
@@ -49,7 +49,11 @@ button:hover:enabled { background: #ffd970; }
 button.secondary { margin-top: 10px; background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 button.secondary:hover { background: #f4f1e61a; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#practice-text { margin-top: 0; }
 #menu-best { color: var(--accent); }
+.go { display: grid; grid-template-columns: 3fr 2fr; gap: 0 10px; }
+.go p { grid-column: 1 / -1; }
+#menu .go button { margin-top: 10px; white-space: nowrap; }
 .aiming { cursor: none; }
 .keys { font-size: 15px; opacity: .8; }
 
@@ -75,10 +79,10 @@ button.secondary:hover { background: #f4f1e61a; }
 
 label i { font-style: normal; }
 .for-touch, #touch-buttons { display: none; }
-.sound[aria-pressed="true"] :is(.cross, .off), .sound[aria-pressed="false"] :is(.waves, .on) { display: none; }
+.sound[aria-pressed="true"] .cross, .sound[aria-pressed="false"] .waves { display: none; }
 #touch-buttons { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 8px; pointer-events: auto; }
 #touch-buttons button { margin: 0; padding: 10px; width: 46px; height: 46px; background: var(--board); color: var(--ink); }
-#touch-buttons svg { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+:is(#touch-buttons, .go) svg { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 /* Anything with a touchscreen gets the buttons. The wording follows the main pointer. */
 @media (any-pointer: coarse) {
@@ -90,6 +94,8 @@ label i { font-style: normal; }
   .for-mouse { display: none; }
   i.for-touch { display: inline; }
   button.for-touch { display: block; }
+  .go { grid-template-columns: 3fr 2fr auto; }
+  .go .sound-row { padding: 10px; }
 }
 
 /* Phones, either way up. */
@@ -120,9 +126,9 @@ label i { font-style: normal; }
   .options { gap: 0 12px; }
   button { margin-top: 12px; padding: 11px; font-size: 20px; }
   button.secondary { margin-top: 8px; }
-  .go { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
-  .go #menu-best { grid-column: 1 / -1; }
-  .go .sound-row { margin-top: 12px; padding: 9px 14px; font-size: 16px; }
+  .go { gap: 0 8px; }
+  .go button { padding: 10px 8px; }
+  .go #practice { font-size: 18px; }
 
   .park-row { margin-top: 8px; }
   .park-row b { font-size: 16px; }
@@ -137,7 +143,12 @@ label i { font-style: normal; }
   .intro, .go { flex: none; }
   .settings { min-height: 0; overflow-y: auto; }
 }
+/* Practice has a wider score bar, so the buttons go below it. */
+@media (max-width: 400px) {
+  .practice #touch-buttons { top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
+}
 @media (max-height: 480px) and (orientation: landscape) {
+  #practice-text { display: none; }
   #menu { display: grid; width: min(760px, calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)))); grid-template-columns: 2fr 3fr; grid-template-rows: auto minmax(0, 1fr); gap: 0 24px; }
   :is(#parks, #loading) h1 { margin-top: 12px; font-size: 26px; }
   #park-choose { margin-top: 8px; }

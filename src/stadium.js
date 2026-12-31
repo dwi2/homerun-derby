@@ -4,10 +4,12 @@ import { bankSegments, foulDistance, standsAt, standsPoint, wallOutline, wallSeg
 import { createCrowd } from './crowd.js';
 import { createDugouts } from './dugout.js';
 import { fenceDistance, polePosition, sprayDeg } from './field.js';
+import { battingStats } from './game.js';
 import { addGrandstand } from './grandstand.js';
 import { createSurfaces } from './surfaces.js';
 import { addTaichung } from './taichung.js';
 import { glowTexture, paint, speckle } from './textures.js';
+import { percent } from './units.js';
 
 const BASE_PATH = 27.43; // 90 ft
 const FIELD_SIZE = 260; // metres covered by the painted ground
@@ -416,7 +418,10 @@ function createScore(units) {
     ctx.fillStyle = '#ffc93c';
     ctx.font = '700 84px "Arial Narrow", Arial, sans-serif';
     ctx.fillText('HOME RUN DERBY', 512, 96);
-    const cells = [['HOMERS', round?.homers ?? 0], ['OUTS', round?.outs ?? 0], [`LONGEST (${units.lengthName})`, units.length(round?.longestFt ?? 0)]];
+    const counts = round?.practice
+      ? [['SWINGS', round.swings], ['CONTACT', percent(battingStats(round).contactRate)]]
+      : [['HOMERS', round?.homers ?? 0], ['OUTS', round?.outs ?? 0]];
+    const cells = [...counts, [`LONGEST (${units.lengthName})`, units.length(round?.longestFt ?? 0)]];
     cells.forEach(([name, value], i) => {
       const x = 190 + i * 322;
       ctx.fillStyle = '#f4f1e6';

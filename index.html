@@ -12,10 +12,13 @@
 
   <div id="hud" hidden>
     <dl class="score">
-      <div><dt>Homers</dt><dd id="homers">0</dd></div>
-      <div><dt>Outs</dt><dd id="outs">0/10</dd></div>
+      <div class="derby-only"><dt>Homers</dt><dd id="homers">0</dd></div>
+      <div class="derby-only"><dt>Outs</dt><dd id="outs">0/10</dd></div>
+      <div class="practice-only" hidden><dt>Swings</dt><dd id="swings">0</dd></div>
+      <div class="practice-only" hidden><dt>Contact</dt><dd id="contact-rate">–</dd></div>
+      <div class="practice-only" hidden><dt>Avg exit velo</dt><dd id="average-exit">–</dd></div>
       <div><dt>Longest</dt><dd id="longest">–</dd></div>
-      <div><dt>Best</dt><dd id="best">0</dd></div>
+      <div class="derby-only"><dt>Best</dt><dd id="best">0</dd></div>
     </dl>
     <p id="mode-label"></p>
     <div id="touch-buttons">
@@ -56,6 +59,7 @@
     <div class="intro">
     <h1 id="menu-title">Home Run Derby</h1>
     <p id="menu-text"></p>
+    <p id="practice-text">Practice has unlimited outs and keeps no score.</p>
     <div class="park-row"><b id="menu-park"></b><button id="change-park" type="button" class="secondary">Change stadium</button></div>
     </div>
     <div class="settings">
@@ -88,8 +92,9 @@
     <div class="go">
     <p id="menu-best"></p>
     <button id="start" type="button">Play ball</button>
+    <button id="practice" type="button" class="secondary">Practice</button>
     <p class="keys for-mouse">Click or Space swings. Esc pauses. M mutes.</p>
-    <button type="button" class="secondary sound sound-row for-touch" aria-pressed="true">Sound <span class="on">on</span><span class="off">off</span></button>
+    <button type="button" class="secondary sound sound-row for-touch" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
     </div>
   </section>
 
@@ -97,7 +102,8 @@
     <h2>Paused</h2>
     <button id="resume" type="button">Resume</button>
     <button id="restart" type="button" class="secondary">Restart round</button>
-    <button id="start-over" type="button" class="secondary">Start over from the menu</button>
+    <button id="start-over" type="button" class="secondary derby-only">Start over from the menu</button>
+    <button id="end-practice" type="button" class="secondary practice-only" hidden>End practice</button>
   </section>
 
   <section id="error" class="panel" role="alert" hidden>

@@ -110,7 +110,7 @@ export function startGame({ hud, storage, units }) {
       stadium.showScore(session.round);
       if (event.result.kind !== 'homer') effects.fade();
       audio.react(crowdReaction(event.result));
-      hud.showResult(event.result, session.swingInfo);
+      hud.showResult(event.result, session.swingInfo, session.round.practice);
     }
     if (event.type === 'roundOver') {
       hud.showSummary(event.round, storage.saveRound(event.round));
@@ -182,12 +182,12 @@ export function startGame({ hud, storage, units }) {
     requestAnimationFrame(frame);
   }
 
-  function startRound({ mode, difficulty, bats, throws }) {
+  function startRound({ mode, difficulty, bats, throws, practice }) {
     dragBat.reset();
     input.cancelDrag();
     rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
-    session = createSession({ physics, park: hud.chosenPark(), mode, difficulty, bats, throws, rng: Math.random });
+    session = createSession({ physics, park: hud.chosenPark(), mode, difficulty, bats, throws, practice, rng: Math.random });
     hud.startRound(session.round);
     stadium.showScore(session.round);
     effects.trail(null);
@@ -198,7 +198,7 @@ export function startGame({ hud, storage, units }) {
     window.derby = { session, config: CONFIG };
   }
 
-  hud.onStart(async () => {
+  hud.onStart(async (practice) => {
     if (!physics) {
       hud.showWaiting(true);
       try {
@@ -209,14 +209,14 @@ export function startGame({ hud, storage, units }) {
       }
       hud.showWaiting(false);
     }
-    startRound(hud.choices());
+    startRound({ ...hud.choices(), practice });
     if (document.hidden) setPaused(true); // they left while it was loading
   });
   // Same settings, fresh round. The unfinished one doesn't count toward best scores.
   hud.onRestart(() => {
     hud.showPause(false);
     const { round, bats, throws } = session;
-    startRound({ mode: round.mode, difficulty: round.difficulty, bats, throws });
+    startRound({ mode: round.mode, difficulty: round.difficulty, bats, throws, practice: round.practice });
   });
   // Drops the round and goes back to the menu, where every setting can be changed.
   function dropRound() {
@@ -234,6 +234,14 @@ export function startGame({ hud, storage, units }) {
     dropRound();
     rig.snapHome();
     hud.showMenu();
+  });
+  // Practice has no last out, so the player ends it. It never counts toward best scores.
+  hud.onEndPractice(() => {
+    const { round } = session;
+    dropRound();
+    rig.snapHome();
+    stadium.showScore(round);
+    hud.showPracticeSummary(round);
   });
   hud.onChangePark(() => {
     dropRound();
