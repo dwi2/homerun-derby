@@ -37,6 +37,7 @@ export function createHud(root, getBest, units, parks) {
     const [line, centre] = [fence.lineFt, fence.centreFt].map(units.length);
     el('park-name').textContent = name;
     el('park-local-name').textContent = localName;
+    el('park-local-name').lang = park.language ?? 'zh-Hant';
     el('park-size').textContent = `${line} · ${centre} · ${line} ${units.lengthName}`;
     el('menu-park').textContent = name;
     dots.forEach((dot, i) => dot.classList.toggle('on', parks[i] === park));
@@ -224,6 +225,12 @@ export function createHud(root, getBest, units, parks) {
       el('result').textContent = text;
       el('result').className = result.kind;
       if (result.distanceFt !== undefined) el('distance').textContent = units.distance(result.distanceFt);
+    },
+
+    showNewBest() {
+      this.clearPitch();
+      el('result').textContent = 'New best!';
+      el('result').className = 'homer';
     },
 
     showSummary(round, isBest) {

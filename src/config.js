@@ -29,6 +29,7 @@ export const CONFIG = {
     afterPlate: 0.4,
     maxFlight: 12,
     result: { homer: 4, inPlay: 2.5, foul: 2.5, miss: 1.6, take: 1 },
+    roofOpening: 7.5, // a domed park's roof, after a new best
     missReview: 2.6, // Aim mode: longer, to compare the bat with the ball
   },
 

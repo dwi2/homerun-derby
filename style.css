@@ -147,6 +147,16 @@ label i { font-style: normal; }
 @media (max-width: 400px) {
   .practice #touch-buttons { top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
 }
+/* Room for the longest stadium name. */
+@media (max-width: 380px) {
+  #park-before, #park-after { width: 44px; }
+}
+@media (max-width: 340px) {
+  .park h2 { font-size: 17px; }
+  .card { gap: 0 8px; }
+  .park-row { gap: 8px; }
+  .park-row b { font-size: 15px; }
+}
 @media (max-height: 480px) and (orientation: landscape) {
   #practice-text { display: none; }
   #menu { display: grid; width: min(760px, calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)))); grid-template-columns: 2fr 3fr; grid-template-rows: auto minmax(0, 1fr); gap: 0 24px; }

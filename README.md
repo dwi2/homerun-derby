@@ -12,8 +12,9 @@ A 3D home run derby that runs in the browser: plain HTML, CSS and JavaScript, wi
   <img src="docs/screenshots/phone.jpg" width="13.5%" alt="Practising in Aim + timing mode on a phone at Derby Park">
 </p>
 <p>
-  <img src="docs/screenshots/menu.jpg" width="42%" alt="The settings menu, with Play ball and Practice buttons">
-  <img src="docs/screenshots/practice.jpg" width="42%" alt="Practice at Xinzhuang Stadium, showing swings, contact rate, average exit velocity and longest hit">
+  <img src="docs/screenshots/dome.jpg" width="32%" alt="The roof of Mizuho PayPay Dome opening for a new best score">
+  <img src="docs/screenshots/menu.jpg" width="32%" alt="The settings menu, with Play ball and Practice buttons">
+  <img src="docs/screenshots/practice.jpg" width="32%" alt="Practice at Xinzhuang Stadium, showing swings, contact rate, average exit velocity and longest hit">
 </p>
 
 ## Run it
@@ -49,7 +50,7 @@ How it plays:
 - **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
 - **Read the seams:** the ball's red seams spin as they would on a real pitch, slowed down so that you can follow them. A fastball's climb, a curveball's tumble downward, and a slider's whirl like a propeller facing you. All three come up in Aim mode.
 - **Early or late:** early swings pull the ball, late swings go the other way.
-- **Stadiums:** pick one on the first screen by swiping, with the arrows or with the arrow keys. **Derby Park** is the default. **Xinzhuang Stadium** (新莊棒球場) is modelled on the ballpark in New Taipei: its outfield distances are the published ones, and the rest is judged from photos. Walls, seats and distances differ, so best scores are kept for each stadium. There the batter wears a uniform based on the Fubon Guardians' home one: white with blue pinstripes and a blue cap. **Taichung Stadium** (臺中洲際棒球場) is made the same way, with its red arches, the hall shaped like a baseball and the shopping plaza behind right field. The batter there wears all yellow with navy trim, after the CTBC Brothers' home uniform.
+- **Stadiums:** pick one on the first screen by swiping, with the arrows or with the arrow keys. **Derby Park** is the default. **Xinzhuang Stadium** (新莊棒球場) is modelled on the ballpark in New Taipei: its outfield distances are the published ones, and the rest is judged from photos. Walls, seats and distances differ, so best scores are kept for each stadium. There the batter wears a uniform based on the Fubon Guardians' home one: white with blue pinstripes and a blue cap. **Taichung Stadium** (臺中洲際棒球場) is made the same way, with its red arches, the hall shaped like a baseball and the shopping plaza behind right field. The batter there wears all yellow with navy trim, after the CTBC Brothers' home uniform. **Mizuho PayPay Dome** (みずほPayPayドーム福岡) is the first with a roof: its published distances, the net-topped fence and Home Run Terrace, which bring the gaps in to 110 m, one long curved screen, and a batter in white, black and yellow after the SoftBank Hawks' home uniform. A very high pop-up can hit the roof and stays in play. Set a new best there and the roof opens; click, tap or press Space to skip that.
 - **Difficulty:** Easy, Normal and Hard change the timing window, the pitch speed and how much luck is involved. In Aim mode, easier levels also throw fewer curves and sliders. Best scores are kept for each stadium, mode and difficulty.
 - **Pitcher:** choose a left- or right-hander (right by default). A left-hander releases the ball from the other side, and sliders break the other way. Best scores don't depend on it.
 - **Units:** mph and feet if your browser's language is set to a US one (such as `en-US`), otherwise km/h and metres.
@@ -70,7 +71,7 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `seams` | How bold the ball's seams are and how fast they seem to spin |
 | `aimForgiveness` | Lower is easier in Aim mode |
 
-The stadiums are described in `src/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. A stadium with a `canopy` gets the two-deck grandstand in `src/grandstand.js`. Parts that only one stadium has are drawn in their own file, as in `src/taichung.js`.
+The stadiums are described in `src/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. A stadium with a `canopy` gets the two-deck grandstand in `src/grandstand.js`. Parts that only one stadium has are drawn in their own file, as in `src/taichung.js` and `src/paypaydome.js`. A stadium with a `roof` is closed in, and `gaps` in its `fence` bring the wall nearer between centre and the lines.
 
 Some tests check that the default settings feel right, so they may fail while you experiment. In the browser console, `derby.session` and `derby.config` show the current round.
 
@@ -85,7 +86,7 @@ Some tests check that the default settings feel right, so they may fail while yo
 | `clock`, `session` | Time and the flow of a round |
 | `parks`, `ballpark` | The stadiums, and the shape of their walls, stands and dugouts |
 | `dragbat`, `quality` | Moving the bat by finger, and lighter graphics on slow devices |
-| `ball`, `stadium`, `grandstand`, `taichung`, `surfaces`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
+| `ball`, `stadium`, `grandstand`, `taichung`, `paypaydome`, `surfaces`, `bars`, `crowd`, `dugout`, `cheer`, `players`, `effects`, `aim`, `camera`, `textures` | What you see |
 | `hud`, `units`, `input`, `audio`, `batsound`, `rocketsound`, `crowdvoice`, `music`, `storage` | Menus, controls, sound, music and best scores |
 
 ## Publishing

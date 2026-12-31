@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEG, FT } from '../src/config.js';
 import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/field.js';
-import { DERBY, TAICHUNG, XINZHUANG } from '../src/parks.js';
+import { DERBY, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks.js';
 
 const at = (deg, dist, y) => ({ x: dist * Math.sin(deg * DEG), y, z: -dist * Math.cos(deg * DEG) });
 
@@ -56,6 +56,11 @@ for (const park of [XINZHUANG, TAICHUNG]) test(`${park.name} is 325 ft at the li
   const feet = (deg) => Math.round(fenceDistance(park, deg) / FT);
   assert.deepEqual([-45, 0, 45].map(feet), [325, 400, 325]);
   assert.ok(Math.abs(feet(22.5) - 380) <= 2);
+});
+
+test('Mizuho PayPay Dome is 100 m at the lines, 110 m in the gaps and 122 m in centre', () => {
+  const metres = [-45, -22.5, 0, 22.5, 45].map((deg) => Math.round(fenceDistance(PAYPAY_DOME, deg) * 100) / 100);
+  assert.deepEqual(metres, [100, 110, 122, 110, 100]);
 });
 
 test('the same ball can clear one park and not the other', () => {

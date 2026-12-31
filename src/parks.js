@@ -1,12 +1,18 @@
+import { FT } from './config.js';
+
 // The stadiums. Each one is only a description: the rules, the physics and the
 // graphics all build from it, so what you see is what the ball hits.
 // Metres unless a name says otherwise.
 //
 // fence: height is the wall's. Distances follow a smooth curve from line to centre.
+//   gaps: a nearer fence between centre and the lines, starting fromDeg either side
+//   of centre. The seats stay behind where the wall would have been.
+//   padding: the height of the solid part, with a net above it.
 // foulGround: how far the side walls are from the foul lines, and the backstop
 //   from home plate.
 // dugout.along: distance from home plate, measured down the foul line.
-// stands: banks of seats. on: 'all', 'fair' or 'foul' ground. upTo: how far down
+// stands: banks of seats. on: 'all', 'fair' or 'foul' ground,
+//   or the 'terrace' behind the gaps. upTo: how far down
 //   the foul lines. gap: from the wall to the first row. empty: share of empty seats.
 // battersEye: the plain dark section in centre field that the pitch is seen
 //   against. Wall panels whose middle is within halfWidth of centre belong to it.
@@ -16,6 +22,9 @@
 //   from some way down the lines.
 // batter: what the batter and the team in the right-field dugout wear. Pinstripes,
 //   cuffs, piping (down the trousers) and a number are optional. trim is for the dugout.
+// roof: a closed one. z: its middle. rim and top: heights at the edge and the middle.
+// turf: artificial, with dirt only round the bases.
+// fireworks: where they go off, if not behind the outfield.
 // tour: two camera positions that the stadium picker drifts between.
 
 const POLE = { poleHeight: 12, poleHitRadius: 0.3 };
@@ -238,4 +247,72 @@ export const TAICHUNG = {
   },
 };
 
-export const PARKS = [DERBY, XINZHUANG, TAICHUNG];
+// Mizuho PayPay Dome Fukuoka. The distances and the heights of the fence and roof
+// are published; the rest is judged from photos.
+export const PAYPAY_DOME = {
+  id: 'paypay-dome',
+  name: 'Mizuho PayPay Dome',
+  localName: 'みずほPayPayドーム福岡',
+  language: 'ja',
+  fence: { centreFt: 122 / FT, lineFt: 100 / FT, gaps: { ft: 110 / FT, fromDeg: 7.5 }, height: 4.2, padding: 2.7, ...POLE },
+  foulGround: { width: 16, backstop: 17, wallHeight: 1.6 },
+  dugout: { along: 21, length: 20, depth: 2.8, height: 2.2 },
+  stands: [
+    {
+      on: 'all',
+      fair: { gap: 0.8, startHeight: 5.84 },
+      foul: { gap: 0.8, startHeight: 1.8, rise: 14.04 },
+      depth: 26,
+      rise: 10,
+      rows: 19,
+      empty: 0.2,
+      seats: '#2b3354',
+      far: { from: 22, seats: '#1c8a4d' },
+      steps: '#5f6a68',
+      front: '#0f2f25',
+    },
+    {
+      // The Home Run Terrace.
+      on: 'terrace',
+      fair: { gap: 0.9, startHeight: 1.9 },
+      depth: 2.4,
+      rise: 0.8,
+      rows: 2,
+      empty: 0.25,
+      seats: '#8a6a45',
+      steps: '#6b7072',
+    },
+  ],
+  battersEye: { halfWidth: 16 },
+  roof: { z: -55, radius: 110, rim: 30, top: 68 },
+  turf: true,
+  fireworks: { distance: 100, low: 28, high: 38 },
+  colors: {
+    wall: '#12382b',
+    wallTop: '#e59a2b',
+    signs: '#ffffff',
+    pole: '#f39a1f',
+    grass: '#7fa336',
+    dirt: '#b4532f',
+    outside: '#2a3330',
+    shirts: ['#f4f4f0', '#f7d321', '#1c1d20', '#f4f4f0', '#f7d321', '#e8e6dc', '#3c4a63', '#8b929c'],
+  },
+  // After the SoftBank Hawks' home uniform, without its logos and wordmarks.
+  batter: {
+    jersey: '#fafaf7',
+    trousers: '#f6f6f2',
+    cap: '#17181b',
+    shoes: '#17181b',
+    trim: '#f5c800',
+    cuffs: '#f5c800',
+    piping: '#17181b',
+    number: { text: '24', color: '#17181b' },
+  },
+  signs: { at: [-43, -22.5, 0, 22.5, 43], width: 3.2, y: 1.3, linesAtPoles: true },
+  tour: {
+    from: { pos: [-34, 21, 8], look: [16, 21, -110] },
+    to: { pos: [34, 21, 8], look: [-16, 21, -110] },
+  },
+};
+
+export const PARKS = [DERBY, XINZHUANG, TAICHUNG, PAYPAY_DOME];
