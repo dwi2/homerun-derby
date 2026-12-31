@@ -25,6 +25,8 @@ Open http://localhost:8000. Run the tests with `npm test`.
 
 You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is free.
 
+**Practice** has unlimited outs and doesn't count homers or touch your best scores. It shows your swings, contact rate (fouls included), average exit velocity and longest fair hit instead, homer or not. To finish, pause and choose End practice.
+
 | Input | Action |
 |---|---|
 | Click or Space | Swing |

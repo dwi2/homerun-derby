@@ -1,6 +1,9 @@
 import { CONFIG } from './config.js';
+import { battingStats } from './game.js';
+import { percent } from './units.js';
 
 const RESULT_TEXT = { homer: 'Home run!', inPlay: 'In play. Out', foul: 'Foul. Out', miss: 'Swing and a miss', take: 'No swing' };
+const PRACTICE_TEXT = { ...RESULT_TEXT, inPlay: 'In play', foul: 'Foul' };
 const MODE_TEXT = { timing: 'Timing', aim: 'Aim + timing' };
 const DIFFICULTY_TEXT = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const MISS_TEXT = { under: 'Swung under it', over: 'Swung over it', end: 'Off the end of the bat', hands: 'In on the hands' };
@@ -78,18 +81,21 @@ export function createHud(root, getBest, units, parks) {
   });
 
   return {
+    // fn(practice)
     onStart(fn) {
-      el('start').addEventListener('click', () => {
-        el('start').blur();
-        fn();
-      });
+      for (const id of ['start', 'practice']) {
+        el(id).addEventListener('click', () => {
+          el(id).blur();
+          fn(id === 'practice');
+        });
+      }
     },
     choices: () => ({ mode: chosen('mode'), difficulty: chosen('difficulty'), bats: chosen('bats'), throws: chosen('throws') }),
 
     // The player is ready before the physics is.
     showWaiting(on) {
       el('start').textContent = on ? 'Loading…' : 'Play ball';
-      el('start').disabled = el('change-park').disabled = on;
+      el('start').disabled = el('practice').disabled = el('change-park').disabled = on;
     },
 
     chosenPark: () => park,
@@ -151,12 +157,20 @@ export function createHud(root, getBest, units, parks) {
       });
     },
 
+    onEndPractice(fn) {
+      el('end-practice').addEventListener('click', () => {
+        el('end-practice').blur();
+        fn();
+      });
+    },
+
     resetMenu() {
       showBest();
       el('hud').hidden = true;
       el('menu-title').textContent = 'Home Run Derby';
       el('start').textContent = 'Play ball';
       el('menu-text').textContent = `Hit as many out as you can. Any swing that isn't a homer is an out, and you get ${CONFIG.outsPerRound}.`;
+      el('practice-text').hidden = false;
     },
     showMenu() {
       el('menu').hidden = false;
@@ -165,8 +179,13 @@ export function createHud(root, getBest, units, parks) {
     startRound(round) {
       el('menu').hidden = true;
       el('hud').hidden = false;
+      for (const node of root.querySelectorAll('.derby-only')) node.hidden = round.practice;
+      for (const node of root.querySelectorAll('.practice-only')) node.hidden = !round.practice;
+      el('restart').textContent = round.practice ? 'Restart practice' : 'Restart round';
+      el('hud').classList.toggle('practice', round.practice);
+      el('practice-text').hidden = true; // the menu shows a summary next
       best = getBest(round.mode, round.difficulty, round.park);
-      el('mode-label').textContent = `${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
+      el('mode-label').textContent = `${round.practice ? 'Practice, ' : ''}${MODE_TEXT[round.mode]}, ${DIFFICULTY_TEXT[round.difficulty]}`;
       this.update(round);
       this.clearPitch();
     },
@@ -174,6 +193,10 @@ export function createHud(root, getBest, units, parks) {
     update(round) {
       el('homers').textContent = round.homers;
       el('outs').textContent = `${round.outs}/${CONFIG.outsPerRound}`;
+      const { swings, contactRate, averageExitMph } = battingStats(round);
+      el('swings').textContent = swings;
+      el('contact-rate').textContent = percent(contactRate);
+      el('average-exit').textContent = averageExitMph === null ? '–' : units.speed(averageExitMph);
       el('longest').textContent = round.longestFt ? units.distance(round.longestFt) : '–';
       el('best').textContent = Math.max(best.homers, round.homers);
     },
@@ -191,8 +214,8 @@ export function createHud(root, getBest, units, parks) {
       el('readout').hidden = false;
     },
 
-    showResult(result, swingInfo) {
-      let text = RESULT_TEXT[result.kind];
+    showResult(result, swingInfo, practice) {
+      let text = (practice ? PRACTICE_TEXT : RESULT_TEXT)[result.kind];
       if (result.kind === 'miss') {
         const { mistimed, missed } = swingInfo;
         if (mistimed) text = `Too ${mistimed}`;
@@ -212,6 +235,20 @@ export function createHud(root, getBest, units, parks) {
         : 'None left the park this time.';
       el('menu-text').textContent = isBest ? `New best! ${longest}` : longest;
       el('start').textContent = 'Play again';
+      el('menu').hidden = false;
+    },
+
+    // Call resetMenu first.
+    showPracticeSummary(round) {
+      const { swings, contactRate, averageExitMph } = battingStats(round);
+      const text = [swings
+        ? `${swings} ${swings === 1 ? 'swing' : 'swings'}, ${percent(contactRate)} contact.`
+        : 'No swings this time.'];
+      if (averageExitMph !== null) text.push(`Average exit velocity ${units.speed(averageExitMph)}.`);
+      if (round.longestFt) text.push(`Longest hit ${units.distance(round.longestFt)}.`);
+      el('practice-text').hidden = true;
+      el('menu-title').textContent = 'Practice over';
+      el('menu-text').textContent = text.join(' ');
       el('menu').hidden = false;
     },
 

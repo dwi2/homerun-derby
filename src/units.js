@@ -10,6 +10,9 @@ function isUS(locale) {
   }
 }
 
+// share: from 0 to 1, or null for nothing to show yet.
+export const percent = (share) => (share === null ? '–' : `${Math.round(share * 100)}%`);
+
 // How to show speeds and distances. The game itself keeps mph and feet.
 export function unitsFor(locale) {
   const us = isUS(locale);
