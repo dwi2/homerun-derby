@@ -5,14 +5,15 @@ const LENGTH = 0.16; // seconds
 
 // [Hz, loudness on solid contact, loudness on weak contact, fade time in s]
 // The low pitches are the bat bending. A hit off the sweet spot bends it more,
-// which is the dull "thunk" (and the sting) of a mishit.
+// which is the dull "thunk" (and the sting) of a mishit. All are pitched higher
+// than a real bat's, for a clearer crack.
 const WOOD = [
-  [175, 0.22, 0.6, 0.02],
-  [565, 0.4, 0.75, 0.017],
-  [1190, 0.8, 0.5, 0.012],
-  [1950, 0.9, 0.3, 0.008],
-  [2880, 0.65, 0.12, 0.0055],
-  [4150, 0.4, 0.05, 0.004],
+  [230, 0.18, 0.55, 0.02],
+  [740, 0.34, 0.7, 0.017],
+  [1560, 0.72, 0.5, 0.012],
+  [2550, 0.95, 0.35, 0.008],
+  [3750, 0.8, 0.15, 0.0055],
+  [5400, 0.5, 0.06, 0.004],
 ];
 
 const mix = (weak, solid, f) => weak + (solid - weak) * f;
@@ -20,11 +21,13 @@ const mix = (weak, solid, f) => weak + (solid - weak) * f;
 // strength: 0 to 1. Returns samples between -1 and 1.
 export function batCrack(sampleRate, strength, rng = Math.random) {
   const solid = Math.min(1, Math.max(0, (strength - 0.5) / 0.5));
+  // Any decent hit cracks, so brightness rises much sooner than loudness.
+  const crisp = solid ** 0.2;
   const samples = new Float32Array(Math.round(LENGTH * sampleRate));
 
   for (const [freq, loud, dull, fade] of WOOD) {
     const pitch = freq * (1 + (rng() - 0.5) * 0.05); // every hit differs a little
-    const volume = mix(dull, loud, solid) * (0.85 + rng() * 0.3);
+    const volume = mix(dull, loud, crisp) * (0.85 + rng() * 0.3);
     for (let i = 0; i < samples.length; i++) {
       const t = i / sampleRate;
       samples[i] += volume * Math.exp(-t / fade) * Math.sin(2 * Math.PI * pitch * t);
@@ -32,8 +35,8 @@ export function batCrack(sampleRate, strength, rng = Math.random) {
   }
 
   // The snap: about a millisecond of noise, muffled on weak contact.
-  const snapVolume = mix(0.5, 2.2, solid);
-  const openness = mix(0.15, 0.75, solid);
+  const snapVolume = mix(0.5, 2.2, crisp);
+  const openness = mix(0.15, 0.75, crisp);
   let smoothed = 0;
   for (let i = 0; i < samples.length; i++) {
     const t = i / sampleRate;
@@ -44,7 +47,7 @@ export function batCrack(sampleRate, strength, rng = Math.random) {
   // Squash the peak slightly, as a microphone would, then set the volume.
   let peak = 0;
   for (let i = 0; i < samples.length; i++) {
-    samples[i] = Math.tanh(samples[i] * 0.9);
+    samples[i] = Math.tanh(samples[i] * 1.05);
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   // Weak contact is 12 dB quieter than the hardest hit.

@@ -103,15 +103,16 @@ export function startGame({ hud, storage, units, text }) {
     }
     if (event.type === 'contact') {
       hud.showHit(event.hit);
-      audio.crack(event.hit.exitVelocityMph / CONFIG.contact.maxExitMph);
       if (isCrushed(event.hit)) {
-        audio.rocket();
+        audio.rocket(); // in place of the crack
         effects.crush(session.ballPos, { flash: !lessMotion.matches });
         if (!lessMotion.matches) {
           rig.kick();
           clock.hold(CONFIG.crushed.freeze, unusedSteps);
           return true; // stop here for this frame
         }
+      } else {
+        audio.crack(event.hit.exitVelocityMph / CONFIG.contact.maxExitMph);
       }
     }
     if (event.type === 'homer') {

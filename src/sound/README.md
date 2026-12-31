@@ -7,5 +7,5 @@ All the sound and music. It is made in code, so there are no audio files.
 | `audio.js` | Plays everything, and mutes it. Start here. |
 | `batsound.js` | The crack of the bat |
 | `crowdvoice.js` | The crowd's reactions |
-| `rocketsound.js` | The whoosh of a crushed ball |
+| `rocketsound.js` | The rocket launch that replaces the crack on a crushed ball |
 | `music.js` | The menu music |

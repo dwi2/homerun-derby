@@ -153,10 +153,10 @@ export function createAudio() {
       const source = ctx.createBufferSource();
       source.buffer = toBuffer(batCrack(ctx.sampleRate, strength));
       const volume = ctx.createGain();
-      volume.gain.value = 1.2;
+      volume.gain.value = 1.35;
       source.connect(volume).connect(master);
       const ring = ctx.createGain();
-      ring.gain.value = 0.7;
+      ring.gain.value = 0.7 * strength ** 2; // so the echo doesn't blur an ordinary hit
       source.connect(ring).connect(echo);
       source.start();
     }),
