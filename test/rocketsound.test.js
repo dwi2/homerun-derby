@@ -26,9 +26,8 @@ test('the rocket never clips, and starts and ends in silence', () => {
   assert.ok(level(3.45, 3.5) < 0.01, `${level(3.45, 3.5)}`);
 });
 
-test('it leaves room for the crack of the bat, then lights at once', () => {
-  assert.ok(level(0, 0.02) < level(0.15, 0.4) / 5);
-  assert.ok(level(0.08, 0.15) > level(0.15, 0.4) / 2);
+test('it lights the moment the ball is hit, as it plays instead of the crack', () => {
+  assert.ok(level(0.005, 0.03) > level(0.15, 0.4) / 2);
 });
 
 test('the rocket fades as it climbs away', () => {

@@ -61,3 +61,24 @@ test('the harder the hit, the louder the crack', () => {
   const [bloop, medium, hard, crushed] = [56, 80, 95, 112].map(loudness);
   assert.ok(bloop < medium && medium < hard && hard < crushed, `${[bloop, medium, hard, crushed]}`);
 });
+
+test('an ordinary hit cracks almost as brightly as the hardest, and only a mishit is dull', () => {
+  const brightness = (mph) => 10 * Math.log10(average(mph, (data) => band(data, 1000, 5000) / band(data, 100, 700)));
+  const [mishit, ordinary, hardest] = [56, 80, 112].map(brightness);
+  assert.ok(ordinary > hardest - 4, `${ordinary} dB, hardest ${hardest}`);
+  assert.ok(mishit < ordinary - 6, `${mishit} dB, ordinary ${ordinary}`);
+});
+
+test('any decent hit is high, and rings just long enough to sound like wood', () => {
+  for (const mph of [80, 112]) {
+    // Seconds until 90% of the sound's energy has gone by.
+    const length = average(mph, (data) => {
+      const total = data.reduce((sum, s) => sum + s * s, 0);
+      let sum = 0;
+      return data.findIndex((s) => (sum += s * s) >= 0.9 * total) / RATE;
+    });
+    assert.ok(length > 0.012 && length < 0.018, `${mph} mph lasts ${length} s`);
+    const high = average(mph, (data) => band(data, 2000, 8000) / band(data, 100, 8000));
+    assert.ok(high > 0.4, `${mph} mph is ${high} high`);
+  }
+});
