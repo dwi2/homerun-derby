@@ -235,9 +235,10 @@ function blendKeys(keys, t) {
 
 const RELEASE_KEY = 1.6; // when the ball leaves the hand in the keyframes below
 const RELEASE = v(CONFIG.release.x, CONFIG.release.y, CONFIG.release.z);
+const GLOVE = v(CONFIG.returnThrow.to.x, CONFIG.returnThrow.to.y, CONFIG.returnThrow.to.z);
 const SET = {
   hips: v(0, 1.17, -18.35), chest: v(0, 1.62, -18.35), turn: -90 * DEG,
-  handL: v(0.05, 1.5, -18.02), handR: v(-0.03, 1.47, -18.02),
+  handL: GLOVE, handR: v(-0.03, 1.47, -18.02),
   footL: v(0.14, 0.25, -18.35), footR: v(-0.14, 0.25, -18.4),
 };
 const PITCH_KEYS = [

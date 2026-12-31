@@ -64,6 +64,21 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     ballPos = physics.ball().pos;
   }
 
+  // The catcher's throw back to the pitcher, a given time after letting go.
+  function throwBack(time) {
+    const { from, to, seconds } = CONFIG.returnThrow;
+    const f = time / seconds;
+    const toX = throws === 'left' ? -to.x : to.x;
+    const next = {
+      x: from.x + (toX - from.x) * f,
+      y: from.y + (to.y - from.y) * f + (CONFIG.gravity / 2) * time * (seconds - time),
+      z: from.z + (to.z - from.z) * f,
+    };
+    // It starts somewhere new, so don't draw it travelling there.
+    prevBallPos = time === 0 ? next : ballPos;
+    ballPos = next;
+  }
+
   function finish(result) {
     round = applyResult(round, result);
     enter('result');
@@ -102,6 +117,22 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     }
   }
 
+  function tickResult() {
+    const pause = pitchReview()?.bat ? timing.missReview : timing.result[round.last.kind];
+    const ticksLeft = Math.round((phaseStart + pause) / CONFIG.step) - ticks;
+    const throwTicks = Math.round(CONFIG.returnThrow.seconds / CONFIG.step);
+    if (swingInfo?.hit || round.over || ticksLeft > throwTicks) moveBall();
+    else throwBack((throwTicks - ticksLeft) * CONFIG.step);
+
+    if (now() - phaseStart < pause) return;
+    if (round.over) {
+      enter('over');
+      emit('roundOver', { round });
+    } else {
+      startWindup();
+    }
+  }
+
   // Where the ball crossed the plate, after an Aim mode miss (with where the
   // sweet spot was) or a pitch let go (bat is null).
   function pitchReview() {
@@ -133,16 +164,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
       } else if (phase === 'flight') {
         tickFlight();
       } else if (phase === 'result') {
-        moveBall();
-        const pause = pitchReview()?.bat ? timing.missReview : timing.result[round.last.kind];
-        if (now() - phaseStart >= pause) {
-          if (round.over) {
-            enter('over');
-            emit('roundOver', { round });
-          } else {
-            startWindup();
-          }
-        }
+        tickResult();
       }
       return events;
     },
