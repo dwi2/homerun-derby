@@ -19,7 +19,8 @@ export const CONFIG = {
   phoneView: { halfWidth: 1.5, shortHeight: 480, shortFov: 36 },
   // sensitivity: how far the bat moves for a finger. 1 is exactly as far.
   // margin: metres outside the strike zone the bat can be dragged.
-  touch: { sensitivity: 1, margin: 0.3 },
+  // tap: a touch no longer (seconds) and no further (pixels) than this isn't a drag.
+  touch: { sensitivity: 1, margin: 0.3, tap: { seconds: 0.25, pixels: 10 } },
   // Seconds.
   timing: {
     maxFrame: 0.1,
@@ -28,10 +29,17 @@ export const CONFIG = {
     swing: 0.15, // click to contact
     afterPlate: 0.4,
     maxFlight: 12,
-    result: { homer: 4, inPlay: 2.5, foul: 2.5, miss: 1.6, take: 1 },
+    result: { homer: 4, inPlay: 2.5, foul: 2.5, miss: 1.6, take: 1, check: 1 },
     roofOpening: 7.5, // a domed park's roof, after a new best
     missReview: 2.6, // Aim mode: longer, to compare the bat with the ball
   },
+
+  // Holding up a swing, in seconds after it starts. Before halfway it's free.
+  // From then until commit it's a miss. After that it's a full swing.
+  checkSwing: { halfway: 0.1, commit: 0.125 },
+  // Seconds until the bat is back on the shoulder and the batter can swing again,
+  // from where a swing was held up, or from where a full one meets the ball.
+  recovery: { heldUp: 0.6, full: 0.8 },
 
   ball: { mass: 0.145, radius: 0.0366 },
   // Lower cd = longer homers.
@@ -90,7 +98,7 @@ export const CONFIG = {
   release: { x: -0.5, y: 1.8, z: -16.8 },
   // The unseen catcher's throw back after a pitch that isn't hit.
   // from: out of sight, below the camera. to: a right-hander's glove, mirrored
-  // for a left-hander. seconds: has to fit in timing.result.take.
+  // for a left-hander. seconds: has to fit in timing.result.take and check.
   returnThrow: { from: { x: 0, y: 0.1, z: 3.3 }, to: { x: 0.05, y: 1.5, z: -18.02 }, seconds: 0.9 },
   pitches: {
     timing: { speedMph: [60, 70], breaking: [], outside: 0 },

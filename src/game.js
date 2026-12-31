@@ -10,11 +10,11 @@ export function createRound(mode, difficulty, park, practice = false) {
   };
 }
 
-// Returns a new round. Anything but a homer or a taken pitch is an out.
+// Returns a new round. Anything but a homer, a taken pitch or a check swing is an out.
 export function applyResult(round, result) {
   if (round.over) return round;
   const next = { ...round, last: result };
-  if (result.kind === 'take') return next;
+  if (result.kind === 'take' || result.kind === 'check') return next;
   next.swings += 1;
   if (result.hit) {
     next.contacts += 1;

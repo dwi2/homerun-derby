@@ -30,7 +30,8 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
   let pitch = null;
   let release = null;
   let arrivalTime = 0;
-  let swingInfo = null;
+  let swingInfo = null; // the swing at this pitch
+  let batSwing = null; // the latest swing, which may be a practice one
   let launched = null;
   let ballPos = releasePoint(throws);
   let prevBallPos = ballPos;
@@ -79,6 +80,29 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     ballPos = next;
   }
 
+  const batReady = (time) => {
+    if (!batSwing) return true;
+    const { stoppedAt, contactAt } = batSwing;
+    const { heldUp, full } = CONFIG.recovery;
+    return time >= (stoppedAt === null ? contactAt + full : stoppedAt + heldUp);
+  };
+
+  // A swing with no pitch to hit. Without a cursor, it goes through the middle of the zone.
+  function practiceSwing(start, cursor) {
+    const { bottom, top } = CONFIG.zone;
+    const batAt = mode === 'aim' ? { ...cursor } : { x: 0, y: (bottom + top) / 2 };
+    return {
+      start,
+      contactAt: start + timing.swing,
+      hit: null,
+      batAt,
+      lean: batLean(batAt, bats),
+      sprayDeg: 0,
+      stoppedAt: null,
+      checked: false,
+    };
+  }
+
   function finish(result) {
     round = applyResult(round, result);
     enter('result');
@@ -98,7 +122,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     }
     const swingDone = swingInfo ? swingInfo.contactAt + timing.swing : 0;
     if (now() >= Math.max(arrivalTime + timing.afterPlate, swingDone)) {
-      finish({ kind: swingInfo ? 'miss' : 'take' });
+      finish({ kind: !swingInfo ? 'take' : swingInfo.checked ? 'check' : 'miss' });
     }
   }
 
@@ -134,11 +158,12 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
   }
 
   // Where the ball crossed the plate, after an Aim mode miss (with where the
-  // sweet spot was) or a pitch let go (bat is null).
+  // sweet spot was) or a pitch let go or a check swing (bat is null).
   function pitchReview() {
     if (!pitch || now() < Math.max(arrivalTime, swingInfo?.contactAt ?? 0)) return null;
-    if (swingInfo && (swingInfo.hit || !swingInfo.cursor)) return null;
-    return { bat: swingInfo?.cursor ?? null, ball: { x: pitch.target.x, y: pitch.target.y } };
+    const swung = swingInfo && !swingInfo.checked;
+    if (swung && (swingInfo.hit || !swingInfo.cursor)) return null;
+    return { bat: swung ? swingInfo.cursor : null, ball: { x: pitch.target.x, y: pitch.target.y } };
   }
 
   return {
@@ -169,9 +194,17 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
       return events;
     },
 
-    // simTime is when the player clicked. Returns whether the swing counted.
+    // simTime is when the player clicked. Returns whether the batter swung. Only
+    // the first swing after the release is at the pitch; others are for practice.
     swing(simTime, cursor) {
-      if (phase !== 'pitch' || swingInfo) return false;
+      if (!['windup', 'pitch', 'result'].includes(phase) || round.over || swingInfo?.hit) return false;
+      if (!batReady(simTime)) return false;
+      const released = phase === 'pitch' && simTime >= arrivalTime - release.time;
+      if (!released || (swingInfo && simTime > arrivalTime)) {
+        batSwing = practiceSwing(simTime, cursor);
+        return true;
+      }
+      if (swingInfo) return false;
       const dt = simTime + timing.swing - arrivalTime;
       const offsets = mode === 'aim' ? aimOffsets(cursor, pitch.target, bats) : timingOffsets(dt, rng, level);
       const lean = batLean(mode === 'aim' ? cursor : pitch.target, bats);
@@ -190,7 +223,23 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
           y: pitch.target.y - offsets.dx * along.y - offsets.dy * up.y,
         },
         lean,
+        sprayDeg: hit?.sprayDeg ?? 0,
+        stoppedAt: null, // when the batter held up, if they did
+        checked: false, // held up before halfway
       };
+      batSwing = swingInfo;
+      return true;
+    },
+
+    // simTime is when the player held up. Returns whether that stopped the swing.
+    holdUp(simTime) {
+      if (!batSwing || batSwing.stoppedAt !== null || (batSwing.hit && phase !== 'pitch')) return false;
+      const { halfway, commit } = CONFIG.checkSwing;
+      const swungFor = simTime - batSwing.start;
+      if (swungFor >= commit || simTime >= batSwing.contactAt) return false;
+      const atPitch = batSwing === swingInfo;
+      batSwing = { ...batSwing, hit: null, stoppedAt: simTime, checked: swungFor < halfway };
+      if (atPitch) swingInfo = batSwing;
       return true;
     },
 
@@ -202,6 +251,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     get releaseTime() { return arrivalTime - (release?.time ?? 0); },
     get arrivalTime() { return arrivalTime; },
     get swingInfo() { return swingInfo; },
+    get batSwing() { return batSwing; },
     get pitchReview() { return pitchReview(); },
     get ballPos() { return ballPos; },
     get prevBallPos() { return prevBallPos; },

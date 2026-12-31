@@ -290,13 +290,20 @@ export function startGame({ hud, storage, units }) {
   const toggleSound = () => hud.showMuted(audio.toggleMute());
   hud.onSoundButton(toggleSound);
   function swingAt(simTime) {
-    if (session.swing(simTime, cursor())) audio.whoosh();
+    const swung = session.swing(simTime, cursor());
+    if (swung) audio.whoosh();
+    return swung;
   }
   const input = createInput(window, {
     onSwing: (eventMs) => {
       if (ceremony) {
         if (ceremony.time > 0.7) endCeremony(); // not a late swing at the last pitch
-      } else if (playing() && !clock.paused) swingAt(clock.simTimeAt(eventMs));
+        return false;
+      }
+      return playing() && !clock.paused && swingAt(clock.simTimeAt(eventMs));
+    },
+    onHoldUp: (eventMs) => {
+      if (playing() && !clock.paused) session.holdUp(clock.simTimeAt(eventMs));
     },
     onMove: (x, y) => {
       touching = false;
@@ -307,12 +314,14 @@ export function startGame({ hud, storage, units }) {
       touching = true;
       if (!clock.paused) dragBat.move(dx, dy, metresPerPixel(window.innerWidth, window.innerHeight));
     },
-    onRelease: (eventMs) => {
+    onRelease: (eventMs, tapped) => {
       touching = true;
-      if (!playing() || clock.paused) return;
-      // Once the ball has arrived the swing couldn't connect, so holding on lets a pitch go.
+      if (!playing() || clock.paused) return false;
       const simTime = clock.simTimeAt(eventMs);
-      if (simTime < session.arrivalTime) swingAt(simTime);
+      const released = session.phase === 'pitch' && simTime >= session.releaseTime;
+      // Once the ball has arrived the swing couldn't connect, so holding on lets a pitch go.
+      // Between pitches, lifting after a drag only leaves the bat there.
+      return (released ? simTime < session.arrivalTime : tapped) && swingAt(simTime);
     },
     onPause: () => setPaused(!clock.paused),
     onMute: toggleSound,

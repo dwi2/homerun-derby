@@ -56,17 +56,17 @@ test('letting a pitch go is free', () => {
   assert.equal(session.round.outs, 0);
 });
 
-test('swings outside the pitch are ignored', () => {
+test('no swings while the ball is in play, or after the last out', () => {
   const session = newSession();
-  session.tick();
-  assert.equal(session.phase, 'windup');
+  playPitch(session, 0);
+  assert.ok(session.swingInfo.hit);
   assert.equal(session.swing(session.time), false);
-  runUntil(session, inPhase('pitch'));
-  const clickAt = session.arrivalTime - LEAD;
-  runUntil(session, (s) => s.time >= clickAt);
-  session.swing(clickAt);
-  runUntil(session, inPhase('flight'));
-  assert.equal(session.swing(session.time), false);
+
+  const last = newSession();
+  for (let i = 0; i < CONFIG.outsPerRound; i++) playPitch(last, 0.12);
+  runUntil(last, (s) => s.time >= s.batSwing.contactAt + CONFIG.recovery.full);
+  assert.equal(last.phase, 'result');
+  assert.equal(last.swing(last.time), false);
 });
 
 test('a double click is one swing and one out', () => {
@@ -300,4 +300,163 @@ test('nothing is thrown back after a hit or the last out', () => {
   for (let i = 0; i < CONFIG.outsPerRound; i++) playPitch(last, 0.12);
   assert.equal(last.round.over, true);
   assert.equal(throwStart(ballAfterResult(last)), -1);
+});
+
+// ---- Check swings ----
+
+// Swings dt seconds late, holds up after `held` seconds, and plays on to the result.
+function holdUpAfter(session, held, { dt = 0, cursor } = {}) {
+  runUntil(session, inPhase('pitch'));
+  const start = session.arrivalTime - LEAD + dt;
+  runUntil(session, (s) => s.time >= start);
+  assert.equal(session.swing(start, cursor), true);
+  runUntil(session, (s) => s.time >= start + held);
+  const stopped = session.holdUp(start + held);
+  return { stopped, kind: find(runUntil(session, inPhase('result')), 'result').result.kind };
+}
+
+test('holding up early is a free check swing, and the ball is thrown back', () => {
+  for (const held of [0, 0.05, 0.099]) {
+    const session = newSession();
+    assert.deepEqual(holdUpAfter(session, held), { stopped: true, kind: 'check' });
+    assert.equal(session.round.outs, 0);
+    assert.equal(session.round.swings, 0);
+    assertThrownBack(ballAfterResult(session));
+  }
+});
+
+test('holding up past halfway is a miss, even on a pitch the bat would have hit', () => {
+  for (const held of [0.101, 0.124]) {
+    const session = newSession();
+    assert.deepEqual(holdUpAfter(session, held), { stopped: true, kind: 'miss' });
+    assert.equal(session.round.outs, 1);
+    assert.equal(session.round.contacts, 0);
+  }
+});
+
+test('after the point of no return it is a full swing', () => {
+  const session = newSession();
+  runUntil(session, inPhase('pitch'));
+  const start = session.arrivalTime - LEAD;
+  runUntil(session, (s) => s.time >= start);
+  session.swing(start);
+  assert.equal(session.holdUp(start + 0.126), false);
+  assert.ok(find(runUntil(session, inPhase('result')), 'contact'));
+});
+
+test('holding up after the bat has met the ball does nothing', () => {
+  const session = newSession(1, 'timing', 'easy');
+  runUntil(session, inPhase('pitch'));
+  const start = session.arrivalTime - 0.05; // late, so contact comes 0.05 s into the swing
+  runUntil(session, (s) => s.time >= start);
+  session.swing(start);
+  assert.ok(session.swingInfo.hit);
+  assert.equal(session.holdUp(start + 0.06), false, 'let go after contact, before the game got there');
+  runUntil(session, inPhase('flight'));
+  assert.equal(session.holdUp(start + 0.07), false);
+  assert.ok(session.swingInfo.hit);
+});
+
+test('there is one swing per pitch, checked or not', () => {
+  const session = newSession();
+  runUntil(session, inPhase('pitch'));
+  assert.equal(session.holdUp(session.time), false, 'nothing to hold up');
+  session.swing(session.time);
+  assert.equal(session.holdUp(session.time + 0.05), true);
+  assert.equal(session.holdUp(session.time + 0.11), false, 'already stopped');
+  assert.equal(session.swing(session.time + 0.2), false);
+  runUntil(session, inPhase('windup'));
+  runUntil(session, inPhase('pitch'));
+  assert.equal(session.swing(session.time), true, 'the next pitch is a new chance');
+});
+
+test('in Aim mode a check swing shows only where the pitch crossed', () => {
+  const cursor = { x: 0, y: 0.4 };
+  const checked = newSession(5, 'aim');
+  holdUpAfter(checked, 0.05, { cursor });
+  const { x, y } = checked.pitch.target;
+  assert.deepEqual(checked.pitchReview, { bat: null, ball: { x, y } });
+
+  const tooFar = newSession(5, 'aim');
+  holdUpAfter(tooFar, 0.11, { cursor });
+  assert.deepEqual(tooFar.pitchReview, { bat: cursor, ball: { x, y } });
+});
+
+// ---- Practice swings ----
+
+test('a swing before the pitch is free, and the pitch can still be hit', () => {
+  for (const [mode, cursor] of [['timing', undefined], ['aim', { x: 0, y: 0.8 }]]) {
+    const session = newSession(1, mode);
+    session.tick();
+    assert.equal(session.swing(session.time, cursor), true);
+    assert.equal(session.swingInfo, null, 'it is not a swing at the pitch');
+    assert.equal(session.batSwing.hit, null);
+    runUntil(session, inPhase('pitch'));
+    const { x, y } = session.pitch.target;
+    assert.ok(find(playPitch(session, 0, { x, y: y - 0.06 }), 'contact'));
+    assert.equal(session.round.swings, 1);
+  }
+});
+
+test('practice swings on their own leave a pitch let go', () => {
+  const session = newSession();
+  session.tick();
+  session.swing(session.time);
+  runUntil(session, inPhase('result'));
+  assert.equal(session.round.last.kind, 'take');
+  assert.equal(session.round.swings, 0);
+});
+
+test('the batter can swing after a pitch, without changing its result', () => {
+  const session = newSession(5, 'aim');
+  runUntil(session, inPhase('result'));
+  const { pitchReview, round } = session;
+  assert.equal(session.swing(session.time, { x: 0, y: 0.8 }), true);
+  assert.deepEqual(session.pitchReview, pitchReview);
+  assert.equal(session.round, round);
+  runUntil(session, inPhase('windup'));
+  assert.ok(session.batSwing, 'still under way as the next windup starts');
+});
+
+test('a swing dated just before the release is a practice swing', () => {
+  const session = newSession();
+  runUntil(session, inPhase('pitch'));
+  assert.equal(session.swing(session.releaseTime - 0.01), true);
+  assert.equal(session.swingInfo, null);
+});
+
+test('the next swing waits for the bat to get back', () => {
+  const { heldUp, full } = CONFIG.recovery;
+  const session = newSession();
+  session.tick();
+  const start = session.time;
+  session.swing(start);
+  const back = start + LEAD + full;
+  assert.equal(session.swing(back - 0.01), false);
+  assert.equal(session.swing(back + 0.01), true);
+
+  const checked = newSession();
+  checked.tick();
+  checked.swing(checked.time);
+  const stopped = checked.time + 0.05;
+  assert.equal(checked.holdUp(stopped), true);
+  assert.equal(checked.batSwing.checked, true);
+  assert.equal(checked.swing(stopped + heldUp - 0.01), false);
+  assert.equal(checked.swing(stopped + heldUp + 0.01), true);
+});
+
+test('a practice swing just before the release can leave the batter too late', () => {
+  const session = newSession();
+  runUntil(session, (s) => s.phase === 'windup' && s.releaseTime - s.time < 0.05);
+  assert.equal(session.swing(session.time), true);
+  runUntil(session, inPhase('pitch'));
+  assert.equal(session.swing(session.time), false);
+});
+
+test('there is only one swing at a pitch, even when the bat is back in time', () => {
+  const session = newSession(1, 'timing', 'easy');
+  runUntil(session, inPhase('pitch'));
+  session.swing(session.time);
+  session.holdUp(session.time);
+  assert.equal(session.swing(session.arrivalTime - 0.01), false);
 });

@@ -106,3 +106,107 @@ test('a mouse still aims by hovering and swings on the press in Aim mode', () =>
   send('pointerup', 5, 5, { pointerType: 'mouse' });
   assert.deepEqual(log, [['move'], ['move'], ['swing', 5]]);
 });
+
+// ---- Holding up a swing ----
+
+// counts: whether the swings happen. The game ignores some, such as between pitches.
+function holdUps(aims, counts = true) {
+  const target = new EventTarget();
+  const log = [];
+  const swing = (time) => {
+    log.push(['swing', time]);
+    return counts;
+  };
+  const input = createInput(target, {
+    aims: () => aims,
+    onSwing: swing,
+    onRelease: swing,
+    onHoldUp: (time) => log.push(['holdUp', time]),
+    onDrag: () => {},
+    onPause: () => {},
+  }, { x: 0, y: 0 });
+  const send = (type, timeStamp, extra) => {
+    const event = new Event(type);
+    const fields = { pointerType: 'mouse', pointerId: 1, isPrimary: true, button: 0, clientX: 0, clientY: 0, target: field, timeStamp, ...extra };
+    for (const [name, value] of Object.entries(fields)) Object.defineProperty(event, name, { value });
+    target.dispatchEvent(event);
+  };
+  return { log, send, input };
+}
+const touch = { pointerType: 'touch' };
+const space = { code: 'Space', repeat: false };
+
+test('letting go of the mouse, Space or a Timing touch holds up the swing', () => {
+  for (const [aims, down, up, extra] of [
+    [false, 'pointerdown', 'pointerup', {}],
+    [true, 'pointerdown', 'pointerup', {}],
+    [false, 'keydown', 'keyup', space],
+    [false, 'pointerdown', 'pointerup', touch],
+  ]) {
+    const { log, send } = holdUps(aims);
+    send(down, 5, extra);
+    send(up, 9, extra);
+    send(up, 12, extra);
+    assert.deepEqual(log, [['swing', 5], ['holdUp', 9]]);
+  }
+});
+
+test('in Aim mode a finger holds up by touching again, and lifting it is not another hold', () => {
+  const { log, send } = holdUps(true);
+  send('pointerdown', 1, touch);
+  send('pointerup', 5, touch);
+  send('pointerdown', 9, { ...touch, pointerId: 2 });
+  assert.deepEqual(log, [['swing', 5], ['holdUp', 9]]);
+  send('pointerup', 20, { ...touch, pointerId: 2 });
+  assert.deepEqual(log.at(-1), ['swing', 20], 'it was dragging the bat');
+});
+
+test('only what started the swing holds it up', () => {
+  const { log, send } = holdUps(false);
+  send('pointerdown', 5);
+  send('keyup', 6, space);
+  send('pointerup', 7, { ...touch, pointerId: 2 });
+  assert.deepEqual(log, [['swing', 5]]);
+
+  const ignored = holdUps(false, false);
+  ignored.send('pointerdown', 5);
+  ignored.send('pointerup', 6);
+  assert.deepEqual(ignored.log, [['swing', 5]], 'no swing to hold up');
+});
+
+test('an interrupted press is a full swing', () => {
+  const cancelled = holdUps(false);
+  cancelled.send('pointerdown', 5, touch);
+  cancelled.send('pointercancel', 6, touch);
+  cancelled.send('pointerup', 7, touch);
+  assert.deepEqual(cancelled.log, [['swing', 5]]);
+
+  const paused = holdUps(false);
+  paused.send('keydown', 5, space);
+  paused.input.cancelDrag();
+  paused.send('keyup', 6, space);
+  assert.deepEqual(paused.log, [['swing', 5]]);
+});
+
+test('a lift says whether it was a quick tap, not a drag', () => {
+  const taps = [];
+  const target = new EventTarget();
+  createInput(target, { aims: () => true, onRelease: (_time, tapped) => taps.push(tapped) , onDrag: () => {} }, { x: 0, y: 0 });
+  const send = (type, timeStamp, clientX) => {
+    const event = new Event(type);
+    const fields = { ...touch, pointerId: 1, clientX, clientY: 0, target: field, timeStamp };
+    for (const [name, value] of Object.entries(fields)) Object.defineProperty(event, name, { value });
+    target.dispatchEvent(event);
+  };
+  const press = (seconds, ...xs) => {
+    send('pointerdown', 0, 0);
+    for (const x of xs) send('pointermove', 1, x);
+    send('pointerup', seconds * 1000, xs.at(-1) ?? 0);
+  };
+  press(0.1);
+  press(0.1, 4);
+  press(0.1, 40);
+  press(0.1, 40, 0);
+  press(0.6);
+  assert.deepEqual(taps, [true, true, false, false, false]);
+});

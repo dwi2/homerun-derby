@@ -83,3 +83,9 @@ test('there is no contact rate before a swing, or average before a hit', () => {
   assert.deepEqual(battingStats(practise([])), { swings: 0, contactRate: null, averageExitMph: null });
   assert.deepEqual(battingStats(practise([{ kind: 'miss' }])), { swings: 1, contactRate: 0, averageExitMph: null });
 });
+
+test('a check swing counts for nothing, like a pitch let go', () => {
+  const check = { kind: 'check' };
+  assert.deepEqual(play([check]), { ...createRound('timing'), last: check });
+  assert.equal(battingStats(practise([check])).swings, 0);
+});
