@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dugouts, foulOffset, wallOutline, wallSegments } from '../src/ballpark.js';
+import { bankSegments, dugouts, foulOffset, roofHeight, standsPoint, wallOutline, wallSegments } from '../src/ballpark.js';
 import { fenceDistance, sprayDeg } from '../src/field.js';
-import { PARKS } from '../src/parks.js';
+import { PARKS, PAYPAY_DOME } from '../src/parks.js';
 
 for (const park of PARKS) {
   const outline = wallOutline(park);
@@ -72,3 +72,24 @@ for (const park of PARKS) {
     assert.ok(Math.abs(eye.reduce((sum, s) => sum + s.x, 0)) < 1e-6);
   });
 }
+
+test('the Home Run Terrace fits between the fence and the old wall', () => {
+  const [bowl, terrace] = PAYPAY_DOME.stands;
+  const seats = bankSegments(PAYPAY_DOME, terrace);
+  assert.ok(seats.length >= 8);
+  for (const { a, b } of seats) {
+    for (const corner of [a, b]) {
+      const [back, wall] = [standsPoint(terrace, corner, 1), standsPoint(bowl, corner, 0)];
+      assert.ok(Math.hypot(back.x, back.z) < Math.hypot(wall.x, wall.z));
+    }
+  }
+});
+
+test('the roof covers every seat', () => {
+  const [bowl] = PAYPAY_DOME.stands;
+  for (const corner of wallOutline(PAYPAY_DOME)) {
+    const { x, y, z } = standsPoint(bowl, corner, 1);
+    assert.ok(roofHeight(PAYPAY_DOME, x, z) > y + 14, `${x}, ${z}`);
+  }
+  assert.equal(roofHeight(PAYPAY_DOME, 0, PAYPAY_DOME.roof.z), 68);
+});

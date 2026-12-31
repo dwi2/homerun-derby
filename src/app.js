@@ -81,6 +81,20 @@ export function startGame({ hud, storage, units }) {
     hud.showPause(on);
   }
 
+  // The roof opening for a new best, before the summary. Null when it isn't.
+  let ceremony = null;
+  function endCeremony() {
+    const { round } = ceremony;
+    ceremony = null;
+    stadium.openRoof(true);
+    endRound(round, true);
+  }
+
+  function endRound(round, isBest) {
+    hud.showSummary(round, isBest);
+    audio.music(true);
+  }
+
   // unusedSteps: how many of this frame's steps come after this one.
   function handle(event, unusedSteps) {
     if (event.type === 'windup') {
@@ -113,8 +127,18 @@ export function startGame({ hud, storage, units }) {
       hud.showResult(event.result, session.swingInfo, session.round.practice);
     }
     if (event.type === 'roundOver') {
-      hud.showSummary(event.round, storage.saveRound(event.round));
-      audio.music(true);
+      const isBest = storage.saveRound(event.round);
+      if (isBest && session.park.roof && !lessMotion.matches) {
+        ceremony = { round: event.round, time: 0 };
+        stadium.openRoof();
+        stadium.celebrate();
+        effects.celebrate(session.park);
+        audio.cheer();
+        hud.showNewBest();
+      } else {
+        if (isBest) stadium.openRoof(true);
+        endRound(event.round, isBest);
+      }
     }
   }
 
@@ -153,6 +177,10 @@ export function startGame({ hud, storage, units }) {
         }
       }
     }
+    if (ceremony) {
+      ceremony.time += dt;
+      if (ceremony.time > CONFIG.timing.roofOpening) endCeremony();
+    }
     if (!clock.paused) {
       const { alpha } = clock;
       const bats = playing() ? session.bats : hud.chosenBats();
@@ -164,6 +192,8 @@ export function startGame({ hud, storage, units }) {
       if (hud.picking()) {
         if (!lessMotion.matches) tourTime += dt;
         rig.tour(hud.chosenPark().tour, tourTime);
+      } else if (stadium.roofIsOpen() && !playing()) {
+        rig.watchRoof(dt);
       } else {
         rig.update(session, ball.position, dt, bats);
       }
@@ -184,6 +214,7 @@ export function startGame({ hud, storage, units }) {
 
   function startRound({ mode, difficulty, bats, throws, practice }) {
     dragBat.reset();
+    stadium.closeRoof();
     input.cancelDrag();
     rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
@@ -221,6 +252,7 @@ export function startGame({ hud, storage, units }) {
   // Drops the round and goes back to the menu, where every setting can be changed.
   function dropRound() {
     session = null;
+    stadium.closeRoof();
     clock = createClock(); // the old one is paused
     stadium.showScore();
     effects.trail(null);
@@ -262,7 +294,9 @@ export function startGame({ hud, storage, units }) {
   }
   const input = createInput(window, {
     onSwing: (eventMs) => {
-      if (playing() && !clock.paused) swingAt(clock.simTimeAt(eventMs));
+      if (ceremony) {
+        if (ceremony.time > 0.7) endCeremony(); // not a late swing at the last pitch
+      } else if (playing() && !clock.paused) swingAt(clock.simTimeAt(eventMs));
     },
     onMove: (x, y) => {
       touching = false;
@@ -287,7 +321,7 @@ export function startGame({ hud, storage, units }) {
   // opening menu's music waits for one. A click on Play ball has already started
   // the round by the time it gets here. Enter and Space on a button arrive as clicks.
   const menuMusic = (event) => {
-    if (playing() || ['Enter', 'Space', 'Escape'].includes(event.code)) return;
+    if (playing() || ceremony || ['Enter', 'Space', 'Escape'].includes(event.code)) return;
     audio.unlock();
     audio.music(true);
   };

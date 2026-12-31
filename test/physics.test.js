@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { foulOffset } from '../src/ballpark.js';
-import { DEG, MPH } from '../src/config.js';
+import { foulOffset, roofHeight } from '../src/ballpark.js';
+import { CONFIG, DEG, MPH } from '../src/config.js';
 import { simulateFlight } from '../src/aero.js';
 import { launchState } from '../src/contact.js';
 import { fenceDistance, sprayDeg } from '../src/field.js';
-import { DERBY, PARKS, TAICHUNG, XINZHUANG } from '../src/parks.js';
+import { DERBY, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks.js';
 import { createPhysics } from '../src/physics.js';
 
 const physics = await createPhysics();
@@ -132,4 +132,29 @@ test("Taichung's plaza and dome are solid", () => {
   assert.ok(Math.abs(heightAt(TAICHUNG, dome.x, dome.z) - dome.height) < 0.3);
   const [deg, d] = [31 * DEG, 162 + plaza.depth / 2];
   assert.ok(Math.abs(heightAt(TAICHUNG, d * Math.sin(deg), -d * Math.cos(deg)) - plaza.height) < 0.3);
+});
+
+test('a towering pop-up hits the roof of the dome and comes back down', () => {
+  physics.setPark(PAYPAY_DOME);
+  physics.launch({ pos: { x: 5, y: 30, z: -40 }, vel: { x: 0, y: 45, z: 0 }, spin: none });
+  for (let i = 0; i < 960 && !physics.touched(); i++) physics.step();
+  const { pos } = physics.ball();
+  assert.ok(Math.abs(pos.y - roofHeight(PAYPAY_DOME, pos.x, pos.z)) < 1, `touched at ${pos.y}`);
+  for (let i = 0; i < 1920; i++) {
+    physics.step();
+    assert.ok(physics.ball().pos.y < 69);
+  }
+  assert.ok(physics.ball().pos.y < 2);
+});
+
+test('only steep pop-ups reach the roof', () => {
+  physics.setPark(PAYPAY_DOME);
+  for (const launchAngleDeg of [20, 28, 36, 42, 50]) {
+    for (const sprayDeg of [-40, 0, 22]) {
+      physics.launch(launchState({ exitVelocityMph: CONFIG.contact.maxExitMph, launchAngleDeg, sprayDeg, spinRpm: 2200 }, { x: 0, y: 1, z: 0 }));
+      while (!physics.touched()) physics.step();
+      const { y } = physics.ball().pos;
+      assert.ok(y < 20, `${launchAngleDeg} degrees up, ${sprayDeg} across: touched something at ${y} m`);
+    }
+  }
 });

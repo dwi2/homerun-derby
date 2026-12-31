@@ -14,7 +14,15 @@ export function isFair(pos) {
 }
 
 export function fenceDistance(park, deg) {
-  const { centreFt, lineFt } = park.fence;
+  const { centreFt, lineFt, gaps } = park.fence;
+  if (gaps) {
+    // Level across centre, then a curve through the gap to the line.
+    const across = (d) => Math.min(1, Math.max(0, (Math.abs(d) - gaps.fromDeg) / (FOUL_LINE_DEG - gaps.fromDeg)));
+    const [t, g] = [across(deg), across(FOUL_LINE_DEG / 2)];
+    const [toGap, toLine] = [gaps.ft - centreFt, lineFt - centreFt];
+    const slope = (toGap - toLine * g * g) / (g - g * g);
+    return (centreFt + slope * t + (toLine - slope) * t * t) * FT;
+  }
   const t = Math.min(1, Math.abs(deg) / FOUL_LINE_DEG);
   return (centreFt - (centreFt - lineFt) * t * t) * FT;
 }

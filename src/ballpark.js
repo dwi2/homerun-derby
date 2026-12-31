@@ -44,6 +44,9 @@ export function wallOutline(park) {
     fair.push({ x: d * Math.sin(deg * DEG), z: -d * Math.cos(deg * DEG) });
   }
 
+  // Seats that stand behind an older wall, where a nearer fence cuts the gaps off.
+  const old = park.fence.gaps && wallOutline({ ...park, fence: { ...park.fence, gaps: null } });
+
   const points = [
     { x: 0, z: backstop, foul: true },
     ...left.map((p) => ({ ...p, foul: true })),
@@ -56,7 +59,7 @@ export function wallOutline(park) {
     const x = before.x + after.x;
     const z = before.z + after.z;
     const scale = 2 / Math.max(1.2, x * x + z * z);
-    return { ...p, out: { x: x * scale, z: z * scale } };
+    return { ...p, out: { x: x * scale, z: z * scale }, ...(old && { oldWall: old[i] }) };
   });
 }
 
@@ -92,8 +95,9 @@ export const standsAt = (bank, corner) => (corner.foul ? bank.foul : bank.fair);
 
 // A point in a bank of seats: f runs from 0 (front row) to 1 (back row).
 export function standsPoint(bank, corner, f, extraOut = 0, extraUp = 0) {
-  const { gap, startHeight } = standsAt(bank, corner);
-  return behind(corner, gap + bank.depth * f + extraOut, startHeight + bank.rise * f + extraUp);
+  const { gap, startHeight, rise = bank.rise } = standsAt(bank, corner);
+  const wall = (bank.on !== 'terrace' && corner.oldWall) || corner;
+  return behind(wall, gap + bank.depth * f + extraOut, startHeight + rise * f + extraUp);
 }
 
 // A point `out` metres behind a corner of the wall.
@@ -111,6 +115,10 @@ export function foulSegments(park, upTo) {
 export function bankSegments(park, bank) {
   if (bank.on === 'all') return wallSegments(park);
   if (bank.on === 'foul') return foulSegments(park, bank.upTo);
+  if (bank.on === 'terrace') {
+    const fits = ({ x, z, oldWall }) => Math.hypot(oldWall.x - x, oldWall.z - z) > bank.fair.gap + bank.depth;
+    return wallSegments(park).filter(({ a, b }) => fits(a) && fits(b));
+  }
   return wallSegments(park).filter((seg) => !seg.foul && !seg.battersEye);
 }
 
@@ -189,6 +197,48 @@ export function fieldBoxes(park) {
 export function domeBall({ dome: { x, z, width, height } }) {
   const radius = ((width / 2) ** 2 + height ** 2) / (2 * height);
   return { x, y: height - radius, z, radius };
+}
+
+// The underside of a closed roof: part of a sphere, `top` above the middle of the building.
+export function roofHeight({ roof: { z: middle, radius, rim, top } }, x, z) {
+  const rise = top - rim;
+  const sphere = (radius ** 2 + rise ** 2) / (2 * rise);
+  return top - sphere + Math.sqrt(sphere ** 2 - Math.min(radius, Math.hypot(x, z - middle)) ** 2);
+}
+
+// Part of the roof between two directions from its middle, in radians from home
+// plate's side. Triangles as flat [x, y, z, ...].
+export function roofTriangles(park, from = 0, to = Math.PI * 2) {
+  const { z: middle, radius } = park.roof;
+  const across = Math.ceil((to - from) / 0.14);
+  const rings = 9;
+  const at = (i, j) => {
+    const angle = from + ((to - from) * i) / across;
+    const [x, z] = [((radius * j) / rings) * Math.sin(angle), middle + ((radius * j) / rings) * Math.cos(angle)];
+    return { x, y: roofHeight(park, x, z), z };
+  };
+  const points = [];
+  for (let i = 0; i < across; i++) {
+    for (let j = 0; j < rings; j++) {
+      const [p, q, r, s] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      for (const v of j ? [p, q, r, p, r, s] : [p, r, s]) points.push(v.x, v.y, v.z);
+    }
+  }
+  return points;
+}
+
+// The upright walls of a roofed park, from corner to corner: in front of the
+// seats, and behind them up to the roof.
+export function bowlWalls(park) {
+  const [bowl] = park.stands;
+  const behindSeats = (corner) => standsPoint(bowl, corner, 1, 0.5);
+  return {
+    front: [(c) => ({ ...standsPoint(bowl, c, 0), y: 0 }), (c) => standsPoint(bowl, c, 0)],
+    back: [behindSeats, (c) => {
+      const p = behindSeats(c);
+      return { ...p, y: roofHeight(park, p.x, p.z) + 2.5 }; // overlaps, so no sky shows between
+    }],
+  };
 }
 
 // yaw turns local +z to face the field.

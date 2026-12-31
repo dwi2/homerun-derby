@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addBars } from './bars.js';
 import { behind, canopyBays, domeBall, fieldBoxes, foulSegments } from './ballpark.js';
 import { createSurfaces } from './surfaces.js';
 import { paint } from './textures.js';
@@ -17,23 +18,6 @@ export function addTaichung(parent, park) {
   addDome(parent, park);
   addPlaza(parent, park);
   addRoad(parent, park);
-}
-
-// Round bars between pairs of points, all in one draw call. bars: [[p, q], ...]
-function addBars(parent, material, radius, bars) {
-  const mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), material, bars.length);
-  const spot = new THREE.Object3D();
-  const along = new THREE.Vector3();
-  bars.forEach(([p, q], i) => {
-    along.subVectors(q, p);
-    spot.scale.set(radius, along.length(), radius);
-    spot.quaternion.setFromUnitVectors(UP, along.normalize());
-    spot.position.addVectors(p, q).multiplyScalar(0.5);
-    spot.updateMatrix();
-    mesh.setMatrixAt(i, spot.matrix);
-  });
-  mesh.frustumCulled = false;
-  parent.add(mesh);
 }
 
 // The bars of a square lattice beam. middle and width are functions of t from 0

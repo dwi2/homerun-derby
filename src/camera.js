@@ -20,6 +20,7 @@ export function metresPerPixel(width, height) {
 }
 
 const TOUR = { seconds: 26, fov: 50, widest: 72 }; // there and back
+const ROOF_VIEW = { pos: [-6, 5, 10], look: [22, 62, -120], fov: 62 };
 const KICK = { seconds: 0.3, size: 0.07 }; // metres
 
 export function createCameraRig(camera) {
@@ -66,6 +67,17 @@ export function createCameraRig(camera) {
       camera.position.copy(rest);
       // Wider on an upright phone, so there is something to see.
       camera.fov = Math.min(TOUR.widest, Math.max(TOUR.fov, TOUR.fov / Math.sqrt(aspect)));
+      camera.lookAt(look);
+      camera.updateProjectionMatrix();
+    },
+
+    // Looks up over the outfield, to see the roof open.
+    watchRoof(dt) {
+      const ease = 1 - Math.exp(-1.6 * dt);
+      rest.lerp(wantPos.set(...ROOF_VIEW.pos), ease);
+      look.lerp(wantLook.set(...ROOF_VIEW.look), ease);
+      camera.position.copy(rest);
+      camera.fov += (Math.max(ROOF_VIEW.fov, fovAtHome) - camera.fov) * ease;
       camera.lookAt(look);
       camera.updateProjectionMatrix();
     },

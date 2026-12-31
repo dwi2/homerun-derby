@@ -6,6 +6,7 @@ import { createDugouts } from './dugout.js';
 import { fenceDistance, polePosition, sprayDeg } from './field.js';
 import { battingStats } from './game.js';
 import { addGrandstand } from './grandstand.js';
+import { addPayPayDome } from './paypaydome.js';
 import { createSurfaces } from './surfaces.js';
 import { addTaichung } from './taichung.js';
 import { glowTexture, paint, speckle } from './textures.js';
@@ -33,16 +34,21 @@ export function createStadium(scene, units) {
     addFence(group, park, units);
     addStands(group, park);
     let animate = () => {};
+    let roof = null;
     if (park.canopy) {
       animate = addGrandstand(group, park, score.texture);
       if (park.id === 'taichung') addTaichung(group, park);
+    } else if (park.roof) {
+      roof = addPayPayDome(group, park, score.texture);
+      animate = roof.update;
+      addSeatCover(group, park);
     } else {
       addRoof(group, park);
       addSeatCover(group, park);
       addTowers(group, park);
       addScoreboard(group, park, score.texture);
     }
-    return { group, animate, crowd: createCrowd(group, park), teams: createDugouts(group, park) };
+    return { group, animate, roof, crowd: createCrowd(group, park), teams: createDugouts(group, park) };
   }
 
   return {
@@ -54,6 +60,14 @@ export function createStadium(scene, units) {
       showing = next;
       showing.group.visible = true;
       paintGround(park);
+    },
+    // Opens the roof, for a park that has one. Shut it again before the next round.
+    openRoof(atOnce) {
+      showing.roof?.open(atOnce);
+    },
+    roofIsOpen: () => Boolean(showing.roof?.isOpen()),
+    closeRoof() {
+      showing.roof?.close();
     },
     showScore: score.show,
     dropShadows() {
@@ -143,7 +157,7 @@ function addGround(scene) {
     ctx.fillStyle = grass;
     ctx.fillRect(-FIELD_SIZE / 2, -FIELD_SIZE / 2, FIELD_SIZE, FIELD_SIZE);
     // Mown stripes, crossing at right angles.
-    for (const turn of [45, -45]) {
+    for (const turn of park.turf ? [] : [45, -45]) {
       ctx.save();
       ctx.rotate(turn * DEG);
       ctx.fillStyle = `${stripes}30`;
@@ -165,8 +179,9 @@ function addGround(scene) {
     ctx.strokeStyle = dirt;
     ctx.lineWidth = 9;
     ctx.beginPath();
-    for (const corner of wallOutline(park)) ctx.lineTo(corner.x, corner.z);
-    ctx.closePath();
+    // Turf runs right up to the side walls.
+    for (const corner of wallOutline(park).filter((c) => !park.turf || !c.foul)) ctx.lineTo(corner.x, corner.z);
+    if (!park.turf) ctx.closePath();
     ctx.stroke();
 
     // On-deck circles, and the coaches' boxes beside first and third.
@@ -183,29 +198,57 @@ function addGround(scene) {
       ctx.restore();
     }
 
-    // Infield dirt, then the grass square inside the bases.
-    const infield = new Path2D();
-    infield.moveTo(0, 2);
-    infield.arc(0, -18.44, 29, 0.28, Math.PI - 0.28, true);
-    infield.closePath();
-    ctx.fillStyle = dirt;
-    ctx.fill(infield);
-    ctx.save();
-    ctx.rotate(-45 * DEG);
-    ctx.beginPath();
-    ctx.roundRect(1.6, -BASE_PATH + 1.6, BASE_PATH - 3.2, BASE_PATH - 3.2, 3);
-    ctx.clip();
-    ctx.fillStyle = grass;
-    ctx.fillRect(0, -BASE_PATH, BASE_PATH, BASE_PATH);
-    ctx.fillStyle = `${stripes}40`;
-    for (let x = 0; x < BASE_PATH; x += 5) ctx.fillRect(x, -BASE_PATH, 2.5, BASE_PATH);
-    ctx.restore();
+    if (park.turf) paintCutouts(ctx, dirt);
+    else paintInfield(ctx, park.colors);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     speckle(ctx, size, size, 160000, ['#0000000f', '#ffffff0d']);
     ctx.restore();
     texture.needsUpdate = true;
   };
+}
+
+// Infield dirt, then the grass square inside the bases.
+function paintInfield(ctx, { grass, stripes, dirt }) {
+  const infield = new Path2D();
+  infield.moveTo(0, 2);
+  infield.arc(0, -18.44, 29, 0.28, Math.PI - 0.28, true);
+  infield.closePath();
+  ctx.fillStyle = dirt;
+  ctx.fill(infield);
+  ctx.save();
+  ctx.rotate(-45 * DEG);
+  ctx.beginPath();
+  ctx.roundRect(1.6, -BASE_PATH + 1.6, BASE_PATH - 3.2, BASE_PATH - 3.2, 3);
+  ctx.clip();
+  ctx.fillStyle = grass;
+  ctx.fillRect(0, -BASE_PATH, BASE_PATH, BASE_PATH);
+  ctx.fillStyle = `${stripes}40`;
+  for (let x = 0; x < BASE_PATH; x += 5) ctx.fillRect(x, -BASE_PATH, 2.5, BASE_PATH);
+  ctx.restore();
+}
+
+// On turf: dirt round each base, and a line where the infield would end.
+function paintCutouts(ctx, dirt) {
+  ctx.strokeStyle = '#f4f4ee';
+  ctx.lineWidth = 0.1;
+  ctx.beginPath();
+  ctx.arc(0, -18.44, 29, -0.32, Math.PI + 0.32, true);
+  ctx.stroke();
+
+  const b = BASE_PATH;
+  const first = [[b - 4.5, 1], [b - 4.5, -1.5], [b - 2, -4], [b + 1.5, -4], [b + 1.5, 1]];
+  const second = [[b - 4, -b - 1.5], [b + 1.5, -b - 1.5], [b + 1.5, -b + 4], [b - 1.5, -b + 4], [b - 4, -b + 1.5]];
+  const third = first.map(([x, y]) => [-y, -x]);
+  ctx.save();
+  ctx.rotate(-45 * DEG);
+  ctx.fillStyle = dirt;
+  for (const base of [first, second, third]) {
+    ctx.beginPath();
+    for (const [x, y] of base) ctx.lineTo(x, y);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function addField(scene, park) {
@@ -267,18 +310,27 @@ function addField(scene, park) {
 }
 
 function addFence(scene, park, units) {
-  const { poleHeight } = park.fence;
+  const { poleHeight, padding: solid } = park.fence;
+  const net = new THREE.MeshBasicMaterial({ color: '#0d1512', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
   const padding = matte(park.colors.wall);
   const trim = new THREE.MeshBasicMaterial({ color: park.colors.wallTop });
   for (const seg of wallSegments(park)) {
     const { height } = seg;
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(seg.length + 0.05, height, 0.6), padding);
-    wall.position.set(seg.x + seg.out.x * 0.3, height / 2, seg.z + seg.out.z * 0.3);
+    const netted = solid && !seg.foul && !seg.battersEye;
+    const box = netted ? solid : height;
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(seg.length + 0.05, box, 0.6), padding);
+    wall.position.set(seg.x + seg.out.x * 0.3, box / 2, seg.z + seg.out.z * 0.3);
     wall.rotation.y = seg.yaw;
     const cap = new THREE.Mesh(new THREE.BoxGeometry(seg.length + 0.05, 0.12, 0.64), trim);
     cap.position.set(wall.position.x, height, wall.position.z);
     cap.rotation.y = seg.yaw;
     scene.add(wall, cap);
+    if (netted) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(seg.length, height - solid), net);
+      mesh.position.set(wall.position.x, (height + solid) / 2, wall.position.z);
+      mesh.rotation.y = seg.yaw;
+      scene.add(mesh);
+    }
   }
 
   // Distance signs, flat against the nearest wall panel.
@@ -329,7 +381,7 @@ function addStands(scene, park) {
       surfaces.strip(segments, at(front), at(back, 0, -step), steps);
     }
     // Front of the stands, down to the ground.
-    if (!bank.deck) surfaces.strip(segments, (c) => ({ ...standsPoint(bank, c, 0), y: 0 }), at(0, 0, 0.55), '#232b3b');
+    if (!bank.deck) surfaces.strip(segments, (c) => ({ ...standsPoint(bank, c, 0, -0.06), y: 0 }), at(0, -0.06, 0.55), bank.front ?? '#232b3b');
   }
   surfaces.addTo(scene);
 }
