@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rocketLaunch } from '../src/rocketsound.js';
+import { rocketLaunch } from '../src/sound/rocketsound.js';
 import { seeded } from './helpers.js';
 
 const RATE = 24000;

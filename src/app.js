@@ -1,27 +1,27 @@
 import * as THREE from 'three';
-import { createAim } from './aim.js';
-import { createAudio } from './audio.js';
-import { createBall } from './ball.js';
-import { createCameraRig, metresPerPixel } from './camera.js';
-import { createClock } from './clock.js';
+import { createAim } from './scene/aim.js';
+import { createAudio } from './sound/audio.js';
+import { createBall } from './scene/ball.js';
+import { createCameraRig, metresPerPixel } from './scene/camera.js';
+import { createClock } from './rules/clock.js';
 import { CONFIG } from './config.js';
-import { isCrushed } from './contact.js';
-import { crowdReaction } from './crowdvoice.js';
-import { createDragBat } from './dragbat.js';
-import { createEffects } from './effects.js';
-import { createInput } from './input.js';
-import { createPlayers } from './players.js';
-import { createQuality } from './quality.js';
-import { seenSpin } from './seams.js';
-import { createSession } from './session.js';
-import { createStadium } from './stadium.js';
+import { isCrushed } from './rules/contact.js';
+import { crowdReaction } from './sound/crowdvoice.js';
+import { createDragBat } from './ui/dragbat.js';
+import { createEffects } from './scene/effects.js';
+import { createInput } from './ui/input.js';
+import { createPlayers } from './scene/players.js';
+import { createQuality } from './scene/quality.js';
+import { seenSpin } from './scene/seams.js';
+import { createSession } from './rules/session.js';
+import { createStadium } from './stadium/stadium.js';
 
 // Connects the rules and physics to the graphics, input and sound.
 export function startGame({ hud, storage, units, text }) {
   // The biggest download by far, and only needed once the ball is in play. So
   // it arrives while the player picks a stadium.
   let physics = null;
-  const loadingPhysics = import('./physics.js')
+  const loadingPhysics = import('./rules/physics.js')
     .then(({ createPhysics }) => createPhysics())
     .then((loaded) => {
       physics = loaded;

@@ -1,4 +1,4 @@
-// Every number worth tinkering with lives here, except the stadiums' (see parks.js).
+// Every number worth tinkering with lives here, except the stadiums' (see parks/parks.js).
 // Metres, seconds and radians unless a name says otherwise.
 
 export const MPH = 0.44704;

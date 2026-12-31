@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStorage } from '../src/storage.js';
+import { createStorage } from '../src/ui/storage.js';
 
 function memory(initial = {}) {
   const data = new Map(Object.entries(initial));

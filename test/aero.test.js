@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEG, MPH, RPM } from '../src/config.js';
-import { aeroAccel, simulateFlight } from '../src/aero.js';
+import { aeroAccel, simulateFlight } from '../src/rules/aero.js';
 
 const hit = (mph, launchDeg, rpm) => ({
   pos: { x: 0, y: 1, z: 0 },

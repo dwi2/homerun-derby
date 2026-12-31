@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unitsFor } from '../src/units.js';
+import { unitsFor } from '../src/ui/units.js';
 
 test('US locales use mph and feet', () => {
   for (const locale of ['en-US', 'es-US', 'en-Latn-US']) {

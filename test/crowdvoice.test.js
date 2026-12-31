@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crowdReaction, crowdVoices } from '../src/crowdvoice.js';
+import { crowdReaction, crowdVoices } from '../src/sound/crowdvoice.js';
 import { seeded } from './helpers.js';
 
 const RATE = 24000;

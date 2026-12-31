@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
-import { XINZHUANG } from '../src/parks.js';
-import { createPhysics } from '../src/physics.js';
-import { createSession } from '../src/session.js';
+import { XINZHUANG } from '../src/parks/parks.js';
+import { createPhysics } from '../src/rules/physics.js';
+import { createSession } from '../src/rules/session.js';
 import { seeded } from './helpers.js';
 
 const physics = await createPhysics();

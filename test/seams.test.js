@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
-import { choosePitch } from '../src/pitching.js';
-import { seamPoint, seenSpin } from '../src/seams.js';
+import { choosePitch } from '../src/rules/pitching.js';
+import { seamPoint, seenSpin } from '../src/scene/seams.js';
 import { seeded } from './helpers.js';
 
 const points = Array.from({ length: 720 }, (_, i) => seamPoint(((i + 0.5) / 720) * 2 * Math.PI));

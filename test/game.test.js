@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyResult, battingStats, createRound } from '../src/game.js';
+import { applyResult, battingStats, createRound } from '../src/rules/game.js';
 
 const play = (results) => results.reduce(applyResult, createRound('timing'));
 const times = (n, result) => Array.from({ length: n }, () => result);
