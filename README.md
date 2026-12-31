@@ -9,7 +9,11 @@ A 3D home run derby that runs in the browser: plain HTML, CSS and JavaScript, wi
 <p>
   <img src="docs/screenshots/stadiums.jpg" width="42%" alt="Choosing a stadium">
   <img src="docs/screenshots/homer.jpg" width="42%" alt="A ball leaving the bat with a trail of fire at Xinzhuang Stadium">
-  <img src="docs/screenshots/phone.jpg" width="13.5%" alt="Aim + timing mode on a phone at Derby Park">
+  <img src="docs/screenshots/phone.jpg" width="13.5%" alt="Practising in Aim + timing mode on a phone at Derby Park">
+</p>
+<p>
+  <img src="docs/screenshots/menu.jpg" width="42%" alt="The settings menu, with Play ball and Practice buttons">
+  <img src="docs/screenshots/practice.jpg" width="42%" alt="Practice at Xinzhuang Stadium, showing swings, contact rate, average exit velocity and longest hit">
 </p>
 
 ## Run it
