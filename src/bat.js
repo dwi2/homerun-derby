@@ -6,7 +6,19 @@ export const BAT_PROFILE = [
   [0.03, 0.54], [0.034, 0.65], [0.034, 0.83], [0.025, 0.855], [0, CONFIG.bat.length],
 ];
 
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
 const sideOf = (bats) => (bats === 'left' ? -1 : 1); // which way the barrel points
+
+// The nearest place to a point over the plate that the batter can put the sweet spot.
+export function withinReach({ x, y }) {
+  const { halfWidth, bottom, top } = CONFIG.zone;
+  const { sideways, upDown } = CONFIG.aimMargin;
+  return {
+    x: clamp(x, -halfWidth - sideways, halfWidth + sideways),
+    y: clamp(y, bottom - upDown, top + upDown),
+  };
+}
 
 // How far the barrel drops below the hands, in radians, to reach a point over
 // the plate. Level at the top of the zone, steepest low and away.

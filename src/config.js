@@ -18,9 +18,8 @@ export const CONFIG = {
   // shortHeight pixels are phones on their side, and use shortFov.
   phoneView: { halfWidth: 1.5, shortHeight: 480, shortFov: 36 },
   // sensitivity: how far the bat moves for a finger. 1 is exactly as far.
-  // margin: metres outside the strike zone the bat can be dragged.
   // tap: a touch no longer (seconds) and no further (pixels) than this isn't a drag.
-  touch: { sensitivity: 1, margin: 0.3, tap: { seconds: 0.25, pixels: 10 } },
+  touch: { sensitivity: 1, tap: { seconds: 0.25, pixels: 10 } },
   // Seconds.
   timing: {
     maxFrame: 0.1,
@@ -93,6 +92,9 @@ export const CONFIG = {
   autoAim: { dy: 0.03, dySd: 0.006, dySdMistimed: 0.0225, dxSd: 0.034 },
   // Aim mode: your aiming error is multiplied by this. Lower is more forgiving.
   aimForgiveness: 0.35,
+  // Aim mode: metres outside the strike zone the sweet spot can go. Sideways is as
+  // far as the widest pitch (pitches.aim.outside); much more and the arms can't reach.
+  aimMargin: { sideways: 0.1, upDown: 0.2 },
 
   // Where a right-hander lets go of the ball. A left-hander is mirrored.
   release: { x: -0.5, y: 1.8, z: -16.8 },

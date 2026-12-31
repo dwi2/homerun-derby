@@ -47,7 +47,7 @@ On a touchscreen, use the Pause and Sound buttons, and:
 How it plays:
 
 - **Timing:** click just before the ball reaches the plate. The game picks the bat height.
-- **Aim + timing:** also place the bat with the mouse. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
+- **Aim + timing:** also place the bat with the mouse, as far as the batter can reach. Aim just under the ball to lift it. The dot is the sweet spot, near the end of the bat, and the barrel drops as you reach for lower pitches. After a miss, the bat stays where you swung and a red-ringed ball shows where the pitch crossed. You see the ball marker after letting a pitch go, too.
 - **Read the seams:** the ball's red seams spin as they would on a real pitch, slowed down so that you can follow them. A fastball's climb, a curveball's tumble downward, and a slider's whirl like a propeller facing you. All three come up in Aim mode.
 - **Check swing:** hold up within 0.1 seconds and the swing doesn't count. A moment later and the bat has gone too far, which is an out. After 0.125 seconds, or once the bat has hit the ball, it's a full swing.
 - **Practice swings:** swing whenever you like before the pitcher lets go. It's free and isn't counted, but the bat has to get back to the shoulder before the next swing, so don't leave it too late.
@@ -74,6 +74,7 @@ Nearly every number is in `src/config.js`. Change one and reload.
 | `pitches`, `pitchSpin` | Pitch speeds, types and break |
 | `seams` | How bold the ball's seams are and how fast they seem to spin |
 | `aimForgiveness` | Lower is easier in Aim mode |
+| `aimMargin` | How far outside the strike zone the bat can reach in Aim mode |
 
 The stadiums are described in `src/parks.js`: distances, wall heights, seats, colours and the dark section behind the pitch. The ball bounces off whatever is described there. To add one, write another description and add it to `PARKS`. A stadium with a `canopy` gets the two-deck grandstand in `src/grandstand.js`. Its `names` are for the other languages. Parts that only one stadium has are drawn in their own file, as in `src/taichung.js` and `src/paypaydome.js`. A stadium with a `roof` is closed in, and `gaps` in its `fence` bring the wall nearer between centre and the lines.
 
