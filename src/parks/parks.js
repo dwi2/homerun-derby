@@ -278,7 +278,7 @@ export const TAICHUNG = {
 export const TAINAN = {
   id: 'tainan',
   name: 'Asia-Pacific Stadium',
-  names: { ja: '台南アジア太平洋野球場', 'zh-TW': '亞太棒球場' },
+  names: { ja: '亜太球場', 'zh-TW': '亞太棒球場' },
   localName: '亞太棒球場',
   fence: { centreFt: 400, lineFt: 330, height: 2.5, ...POLE },
   foulGround: { width: 17, backstop: 18, wallHeight: 1.4 },
