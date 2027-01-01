@@ -69,3 +69,26 @@ test('each stadium has its own best, and scores from before the choice belong to
   assert.equal(storage.getBest('timing', 'normal', 'xinzhuang').homers, 3);
   assert.equal(storage.getBest('timing', 'normal', 'derby').homers, 5);
 });
+
+test('an unlocked stadium stays unlocked after a reload, and is only new once', () => {
+  const store = memory();
+  const storage = createStorage(() => store);
+  assert.equal(storage.isUnlocked('es-con'), false);
+  assert.equal(storage.unlock('es-con'), true);
+  assert.equal(storage.unlock('es-con'), false);
+  const reloaded = createStorage(() => store);
+  assert.equal(reloaded.isUnlocked('es-con'), true);
+  assert.equal(reloaded.unlock('es-con'), false);
+  assert.deepEqual(reloaded.getBest('timing', 'normal'), none);
+});
+
+test('damaged or blocked storage never breaks unlocking', () => {
+  for (const bad of ['{oops', 'null', '5', '{}', '"es-con"', '[null, 3]']) {
+    const storage = createStorage(() => memory({ 'homerun-derby-unlocked': bad }));
+    assert.equal(storage.isUnlocked('es-con'), false, bad);
+    assert.equal(storage.unlock('es-con'), true, bad);
+  }
+  const storage = createStorage(() => { throw new Error('blocked'); });
+  assert.equal(storage.unlock('es-con'), true);
+  assert.equal(storage.isUnlocked('es-con'), true);
+});

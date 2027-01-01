@@ -8,6 +8,7 @@ Nothing here knows about drawing, sound or the page, so it all runs in Node, whe
 |---|---|
 | `session.js` | Runs a round in fixed steps: windup, pitch, flight, result. Start here. |
 | `game.js` | The score: homers, outs and practice stats |
+| `unlock.js` | Which rounds earn a hidden stadium |
 | `clock.js` | Turns browser timestamps into fixed game steps |
 | `pitching.js` | Picks each pitch and finds the throw that puts it on target |
 | `bat.js` | The shape of the bat, how it leans and how far it can reach |

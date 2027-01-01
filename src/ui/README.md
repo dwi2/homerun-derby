@@ -9,6 +9,6 @@ What the player reads and touches: the menus, the text, the controls and the sav
 | `units.js` | Speeds and distances, in mph and feet or km/h and metres |
 | `input.js` | Mouse, touch and keyboard |
 | `dragbat.js` | Moving the bat with a finger |
-| `storage.js` | Best scores, saved in the browser |
+| `storage.js` | Best scores and unlocked stadiums, saved in the browser |
 
 The page itself is `index.html`, and the styles are in `style.css`, both in the top folder. To add text, add the same key to every language in `text.js`. A test checks that none is missing.

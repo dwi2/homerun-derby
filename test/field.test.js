@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEG, FT } from '../src/config.js';
-import { fenceDistance, fenceEvent, isFair, sprayDeg } from '../src/parks/field.js';
-import { DERBY, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
+import { fenceDistance, fenceEvent, isFair, polePosition, sprayDeg } from '../src/parks/field.js';
+import { DERBY, ES_CON, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
 
 const at = (deg, dist, y) => ({ x: dist * Math.sin(deg * DEG), y, z: -dist * Math.cos(deg * DEG) });
 
@@ -61,6 +61,22 @@ for (const park of [XINZHUANG, TAICHUNG]) test(`${park.name} is 325 ft at the li
 test('Mizuho PayPay Dome is 100 m at the lines, 110 m in the gaps and 122 m in centre', () => {
   const metres = [-45, -22.5, 0, 22.5, 45].map((deg) => Math.round(fenceDistance(PAYPAY_DOME, deg) * 100) / 100);
   assert.deepEqual(metres, [100, 110, 122, 110, 100]);
+});
+
+test('ES CON Field is 97 m down the left line, 121 m in centre and 99 m down the right', () => {
+  const metres = [-45, 0, 45].map((deg) => Math.round(fenceDistance(ES_CON, deg) * 100) / 100);
+  assert.deepEqual(metres, [97, 121, 99]);
+  assert.equal(fenceDistance(ES_CON, 180), fenceDistance(ES_CON, 45));
+  assert.ok(Math.abs(Math.hypot(polePosition(ES_CON, -1).x, polePosition(ES_CON, -1).z) - 97) < 1e-9);
+});
+
+test("ES CON Field's fence is straight between its corners", () => {
+  const { corners } = ES_CON.fence;
+  corners.slice(1).forEach(([to], i) => {
+    const from = corners[i][0];
+    const [a, b, c] = [from, from + (to - from) * 0.3, to].map((deg) => at(deg, fenceDistance(ES_CON, deg), 0));
+    assert.ok(Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) < 1e-6);
+  });
 });
 
 test('the same ball can clear one park and not the other', () => {

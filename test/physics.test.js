@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { foulOffset, roofHeight } from '../src/parks/ballpark.js';
 import { CONFIG, DEG, MPH } from '../src/config.js';
-import { simulateFlight } from '../src/rules/aero.js';
-import { launchState } from '../src/rules/contact.js';
-import { fenceDistance, sprayDeg } from '../src/parks/field.js';
-import { DERBY, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
+import { simulateFlight, stepFlight } from '../src/rules/aero.js';
+import { launchState, resolveContact } from '../src/rules/contact.js';
+import { fenceDistance, fenceEvent, sprayDeg } from '../src/parks/field.js';
+import { DERBY, ES_CON, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
 import { createPhysics } from '../src/rules/physics.js';
 
 const physics = await createPhysics();
@@ -134,22 +134,22 @@ test("Taichung's plaza and dome are solid", () => {
   assert.ok(Math.abs(heightAt(TAICHUNG, d * Math.sin(deg), -d * Math.cos(deg)) - plaza.height) < 0.3);
 });
 
-test('a towering pop-up hits the roof of the dome and comes back down', () => {
-  physics.setPark(PAYPAY_DOME);
+for (const park of [PAYPAY_DOME, ES_CON]) test(`a towering pop-up hits the roof of ${park.name} and comes back down`, () => {
+  physics.setPark(park);
   physics.launch({ pos: { x: 5, y: 30, z: -40 }, vel: { x: 0, y: 45, z: 0 }, spin: none });
   for (let i = 0; i < 960 && !physics.touched(); i++) physics.step();
   const { pos } = physics.ball();
-  assert.ok(Math.abs(pos.y - roofHeight(PAYPAY_DOME, pos.x, pos.z)) < 1, `touched at ${pos.y}`);
+  assert.ok(Math.abs(pos.y - roofHeight(park, pos.x, pos.z)) < 1, `touched at ${pos.y}`);
   for (let i = 0; i < 1920; i++) {
     physics.step();
-    assert.ok(physics.ball().pos.y < 69);
+    assert.ok(physics.ball().pos.y < 71);
   }
   assert.ok(physics.ball().pos.y < 2);
 });
 
-test('only steep pop-ups reach the roof', () => {
-  physics.setPark(PAYPAY_DOME);
-  for (const launchAngleDeg of [20, 28, 36, 42, 50]) {
+for (const park of [PAYPAY_DOME, ES_CON]) test(`only steep pop-ups reach the roof of ${park.name}`, () => {
+  physics.setPark(park);
+  for (const launchAngleDeg of [20, 28, 36, 42, ...(park === PAYPAY_DOME ? [50] : [])]) {
     for (const sprayDeg of [-40, 0, 22]) {
       physics.launch(launchState({ exitVelocityMph: CONFIG.contact.maxExitMph, launchAngleDeg, sprayDeg, spinRpm: 2200 }, { x: 0, y: 1, z: 0 }));
       while (!physics.touched()) physics.step();
@@ -157,4 +157,28 @@ test('only steep pop-ups reach the roof', () => {
       assert.ok(y < 20, `${launchAngleDeg} degrees up, ${sprayDeg} across: touched something at ${y} m`);
     }
   }
+});
+
+test("ES CON Field's sloping roof never takes away a homer", () => {
+  const level = CONFIG.difficulty.normal;
+  let homers = 0;
+  for (let dt = -level.window; dt <= level.window; dt += level.window / 8) {
+    for (let dy = -CONFIG.contact.reachY; dy < CONFIG.contact.reachY; dy += 0.003) {
+      const hit = resolveContact({ dt, dy, dx: 0, bats: 'right' }, level);
+      if (!hit) continue;
+      let state = launchState(hit, { x: 0, y: 0.8, z: 0 });
+      let hitRoof = false;
+      let event = null;
+      while (state.pos.y > 0 && !event) {
+        const { pos } = state;
+        state = stepFlight(state, CONFIG.step);
+        hitRoof ||= state.pos.y > roofHeight(ES_CON, state.pos.x, state.pos.z) - CONFIG.ball.radius;
+        event = fenceEvent(ES_CON, pos, state.pos);
+      }
+      if (event !== 'homer') continue;
+      homers++;
+      assert.equal(hitRoof, false, `${hit.launchAngleDeg} degrees up, ${hit.sprayDeg} across`);
+    }
+  }
+  assert.ok(homers > 20);
 });

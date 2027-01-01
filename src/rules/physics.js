@@ -115,8 +115,8 @@ function buildBallpark(world, park) {
     surface(points);
   }
   if (park.canopy) surface(canopyTriangles(park));
-  if (park.roof) {
-    surface(roofTriangles(park));
+  if (park.roof) surface(roofTriangles(park));
+  if (park.roof && !park.building) {
     for (const [low, high] of Object.values(bowlWalls(park))) {
       surface(segments.flatMap(({ a, b }) => [low(a), low(b), high(b), low(a), high(b), high(a)].flatMap(({ x, y, z }) => [x, y, z])));
     }

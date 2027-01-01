@@ -44,6 +44,7 @@
       <button id="pause-button" type="button" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/></svg></button>
     </div>
     <p id="result" role="status"></p>
+    <p id="unlock-banner" role="status" hidden></p>
     <dl id="readout" class="readout" hidden>
       <div><dt data-text="exitVelocity"></dt><dd id="exit-velocity"></dd></div>
       <div><dt data-text="launchAngle"></dt><dd id="launch-angle"></dd></div>
@@ -117,6 +118,14 @@
     <p class="keys for-mouse" data-text="keys"></p>
     <button type="button" class="secondary sound sound-row for-touch" data-label="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.500q4 5.500 0 11"/><path class="cross" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
     </div>
+  </section>
+
+  <section id="unlock" class="panel" role="status" hidden>
+    <p id="unlock-star" aria-hidden="true">★</p>
+    <h2 data-text="congratulations"></h2>
+    <p id="unlock-text"></p>
+    <button id="unlock-visit" type="button"></button>
+    <button id="unlock-later" type="button" class="secondary" data-text="later"></button>
   </section>
 
   <section id="pause" class="panel" hidden>

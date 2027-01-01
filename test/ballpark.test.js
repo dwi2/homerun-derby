@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bankSegments, dugouts, foulOffset, roofHeight, standsPoint, wallOutline, wallSegments } from '../src/parks/ballpark.js';
+import { bankSegments, dugouts, fieldBoxes, foulOffset, roofHeight, standsPoint, wallOutline, wallSegments } from '../src/parks/ballpark.js';
 import { fenceDistance, sprayDeg } from '../src/parks/field.js';
-import { PARKS, PAYPAY_DOME } from '../src/parks/parks.js';
+import { ES_CON, PARKS, PAYPAY_DOME } from '../src/parks/parks.js';
 
 for (const park of PARKS) {
   const outline = wallOutline(park);
@@ -31,7 +31,7 @@ for (const park of PARKS) {
     assert.ok(behindPlate >= 15 && behindPlate <= 20, `${behindPlate}`);
   });
 
-  test(`${park.name}: ` + 'the park is the same on both sides', () => {
+  if (park !== ES_CON) test(`${park.name}: ` + 'the park is the same on both sides', () => {
     for (const v of outline) {
       assert.ok(outline.some((w) => Math.abs(w.x + v.x) < 1e-6 && Math.abs(w.z - v.z) < 1e-6));
     }
@@ -92,4 +92,33 @@ test('the roof covers every seat', () => {
     assert.ok(roofHeight(PAYPAY_DOME, x, z) > y + 14, `${x}, ${z}`);
   }
   assert.equal(roofHeight(PAYPAY_DOME, 0, PAYPAY_DOME.roof.z), 68);
+});
+
+test('ES CON Field: every seat is inside the building and well under the roof', () => {
+  const { left, right, front, back } = ES_CON.building;
+  for (const bank of ES_CON.stands) {
+    for (const { a, b } of bankSegments(ES_CON, bank)) {
+      for (const corner of [a, b]) {
+        const { x, y, z } = standsPoint(bank, corner, 1);
+        assert.ok(x > left && x < right && z > front && z < back, `${x}, ${z}`);
+        assert.ok(roofHeight(ES_CON, x, z) > y + 8, `${x}, ${z}`);
+      }
+    }
+  }
+});
+
+test('ES CON Field: the gable is 70 m at the ridge, 20 degrees on the left and 17 on the right', () => {
+  const { ridge } = ES_CON.roof;
+  const fall = (x) => (Math.atan2(70 - roofHeight(ES_CON, x, 0), Math.abs(x - ridge)) * 180) / Math.PI;
+  assert.ok(Math.abs(roofHeight(ES_CON, ridge, -40) - 70) < 1e-9);
+  assert.ok(Math.abs(fall(ridge - 50) - 20) < 1e-6);
+  assert.ok(Math.abs(fall(ridge + 50) - 17) < 1e-6);
+});
+
+test('ES CON Field: TOWER 11 and the glass stand beyond the fence', () => {
+  const { tower, glass } = fieldBoxes(ES_CON);
+  const reach = Math.hypot(tower.width, tower.depth) / 2;
+  assert.ok(Math.hypot(tower.x, tower.z) - reach > fenceDistance(ES_CON, -45));
+  assert.ok(tower.x < 0);
+  assert.ok(glass.z < -fenceDistance(ES_CON, 0) - 5);
 });
