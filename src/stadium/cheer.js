@@ -28,7 +28,7 @@ export function createCheer() {
   };
 }
 
-// items: [{x, y, z, yaw, color}]
+// items: [{x, y, z, yaw, color}]. Returns a function to change the colours, given one for each item.
 export function instancedPeople(scene, geometry, material, items) {
   const mesh = new THREE.InstancedMesh(geometry, material, items.length);
   const matrix = new THREE.Matrix4();
@@ -40,4 +40,8 @@ export function instancedPeople(scene, geometry, material, items) {
   });
   mesh.frustumCulled = false;
   scene.add(mesh);
+  return (colorOf) => {
+    items.forEach((item, i) => mesh.setColorAt(i, color.set(colorOf(item))));
+    mesh.instanceColor.needsUpdate = true;
+  };
 }
