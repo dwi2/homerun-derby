@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DERBY, ES_CON, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
+import { DERBY, ES_CON, PARKS, PAYPAY_DOME, TAICHUNG, TAINAN, XINZHUANG } from '../src/parks/parks.js';
 import { pickVisitors } from '../src/rules/visitors.js';
 
 // Everyone who can turn up, trying the whole range of the random number.
@@ -12,13 +12,13 @@ test('any club but the home one can visit', () => {
     const others = PARKS.filter((other) => other.away && other !== park).map((other) => other.away);
     assert.deepEqual(possible(park, PARKS), new Set(others), park.name);
   }
-  assert.equal(possible(DERBY, PARKS).size, 4);
-  assert.equal(possible(TAICHUNG, PARKS).size, 3);
+  assert.equal(possible(DERBY, PARKS).size, 5);
+  assert.equal(possible(TAICHUNG, PARKS).size, 4);
 });
 
 test('each club is as likely as the others', () => {
-  const visits = Array.from({ length: 300 }, (_, i) => pickVisitors(XINZHUANG, PARKS, () => i / 300));
-  for (const { away } of [TAICHUNG, PAYPAY_DOME, ES_CON]) assert.equal(visits.filter((v) => v === away).length, 100);
+  const visits = Array.from({ length: 400 }, (_, i) => pickVisitors(XINZHUANG, PARKS, () => i / 400));
+  for (const { away } of [TAICHUNG, TAINAN, PAYPAY_DOME, ES_CON]) assert.equal(visits.filter((v) => v === away).length, 100);
 });
 
 test("a hidden stadium's club stays away until it is unlocked", () => {
@@ -29,8 +29,8 @@ test("a hidden stadium's club stays away until it is unlocked", () => {
 test('every road uniform has all its colours, and nobody is in red', () => {
   for (const { away, name } of PARKS.filter((park) => park.away)) {
     for (const part of ['jersey', 'trousers', 'cap', 'shoes', 'trim']) assert.match(away[part], /^#[0-9a-f]{6}$/, `${name} ${part}`);
-    const [r, , b] = [1, 3, 5].map((i) => parseInt(away.jersey.slice(i, i + 2), 16));
-    assert.ok(r <= b, name);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(away.jersey.slice(i, i + 2), 16));
+    assert.ok(r <= b || g >= 0.4 * r, name); // orange is fine
   }
 });
 

@@ -128,6 +128,18 @@ export function bankSegments(park, bank) {
   });
 }
 
+// The level walkway from the last row of outfield seats to the outer wall, all
+// the way round the outfield. Triangles as flat [x, y, z, ...].
+export function walkwayTriangles(park) {
+  const { out, height } = park.outerWall;
+  const [outfield] = park.stands;
+  return wallSegments(park).filter((seg) => !seg.foul).flatMap(({ a, b }) => {
+    const [p, q] = [a, b].map((corner) => ({ ...standsPoint(outfield, corner, 1), y: height }));
+    const [s, r] = [a, b].map((corner) => behind(corner, out, height));
+    return [p, q, r, p, r, s].flatMap(({ x, y, z }) => [x, y, z]);
+  });
+}
+
 // The scalloped roof: one arch after another. Returns triangles as flat [x, y, z, ...].
 export function canopyTriangles(park) {
   const { from, to, height, arch, tilt } = park.canopy;

@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { foulOffset, roofHeight } from '../src/parks/ballpark.js';
+import { behind, foulOffset, roofHeight, standsPoint, wallOutline } from '../src/parks/ballpark.js';
 import { CONFIG, DEG, MPH } from '../src/config.js';
 import { simulateFlight, stepFlight } from '../src/rules/aero.js';
 import { launchState, resolveContact } from '../src/rules/contact.js';
 import { fenceDistance, fenceEvent, sprayDeg } from '../src/parks/field.js';
-import { DERBY, ES_CON, PARKS, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
+import { DERBY, ES_CON, PARKS, PAYPAY_DOME, TAICHUNG, TAINAN, XINZHUANG } from '../src/parks/parks.js';
 import { createPhysics } from '../src/rules/physics.js';
 
 const physics = await createPhysics();
@@ -125,6 +125,17 @@ test('changing park leaves nothing of the old one behind', () => {
 test('fouls land on the canopies', () => {
   assert.ok(heightAt(XINZHUANG, 0, 17 + 16) > 19);
   assert.ok(heightAt(TAICHUNG, 0, 18 + 16) > 19);
+  assert.ok(heightAt(TAINAN, 0, 18 + 20) > 19);
+});
+
+test('the walkway behind the outfield seats is solid at Asia-Pacific Stadium', () => {
+  const { out, height } = TAINAN.outerWall;
+  for (const corner of wallOutline(TAINAN).filter((c) => !c.foul).slice(6, 10)) {
+    const seats = standsPoint(TAINAN.stands[0], corner, 1);
+    const wall = behind(corner, out, height);
+    const landed = heightAt(TAINAN, (seats.x + wall.x) / 2, (seats.z + wall.z) / 2);
+    assert.ok(Math.abs(landed - height) < 0.3, `${landed}`);
+  }
 });
 
 test("Taichung's plaza and dome are solid", () => {

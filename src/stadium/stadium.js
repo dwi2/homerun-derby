@@ -10,6 +10,7 @@ import { addEsCon } from './escon.js';
 import { addPayPayDome } from './paypaydome.js';
 import { createSurfaces } from './surfaces.js';
 import { addTaichung } from './taichung.js';
+import { addTainan } from './tainan.js';
 import { glowTexture, paint, speckle } from '../scene/textures.js';
 import { percent } from '../ui/units.js';
 
@@ -39,6 +40,7 @@ export function createStadium(scene, units, text) {
     if (park.canopy) {
       animate = addGrandstand(group, park, score.texture);
       if (park.id === 'taichung') addTaichung(group, park);
+      if (park.id === 'tainan') addTainan(group, park);
     } else if (park.id === 'es-con') {
       roof = addEsCon(group, park, score.texture);
       animate = roof.update;
