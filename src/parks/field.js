@@ -14,7 +14,8 @@ export function isFair(pos) {
 }
 
 export function fenceDistance(park, deg) {
-  const { centreFt, lineFt, gaps } = park.fence;
+  const { centreFt, lineFt, gaps, corners } = park.fence;
+  if (corners) return straightFence(corners, deg);
   if (gaps) {
     // Level across centre, then a curve through the gap to the line.
     const across = (d) => Math.min(1, Math.max(0, (Math.abs(d) - gaps.fromDeg) / (FOUL_LINE_DEG - gaps.fromDeg)));
@@ -27,8 +28,17 @@ export function fenceDistance(park, deg) {
   return (centreFt - (centreFt - lineFt) * t * t) * FT;
 }
 
+// Where a line from home plate meets the straight wall between two corners.
+function straightFence(corners, deg) {
+  const at = Math.min(FOUL_LINE_DEG, Math.max(-FOUL_LINE_DEG, deg));
+  const next = Math.max(1, corners.findIndex(([d]) => d >= at));
+  const [[fromDeg, from], [toDeg, to]] = [corners[next - 1], corners[next]];
+  const sin = (d) => Math.sin(d * DEG);
+  return (from * to * sin(toDeg - fromDeg)) / (from * sin(at - fromDeg) + to * sin(toDeg - at));
+}
+
 export function polePosition(park, side) {
-  const d = fenceDistance(park, FOUL_LINE_DEG);
+  const d = fenceDistance(park, side * FOUL_LINE_DEG);
   return { x: side * d * Math.sin(FOUL_LINE_DEG * DEG), z: -d * Math.cos(FOUL_LINE_DEG * DEG) };
 }
 

@@ -6,6 +6,7 @@ import { createDugouts } from './dugout.js';
 import { fenceDistance, polePosition, sprayDeg } from '../parks/field.js';
 import { battingStats } from '../rules/game.js';
 import { addGrandstand } from './grandstand.js';
+import { addEsCon } from './escon.js';
 import { addPayPayDome } from './paypaydome.js';
 import { createSurfaces } from './surfaces.js';
 import { addTaichung } from './taichung.js';
@@ -38,6 +39,9 @@ export function createStadium(scene, units, text) {
     if (park.canopy) {
       animate = addGrandstand(group, park, score.texture);
       if (park.id === 'taichung') addTaichung(group, park);
+    } else if (park.id === 'es-con') {
+      roof = addEsCon(group, park, score.texture);
+      animate = roof.update;
     } else if (park.roof) {
       roof = addPayPayDome(group, park, score.texture);
       animate = roof.update;
@@ -276,7 +280,7 @@ function addField(scene, park) {
     scene.add(line);
   };
   for (const side of [-1, 1]) {
-    const length = fenceDistance(park, 45) - 2.2;
+    const length = fenceDistance(park, side * 45) - 2.2;
     const middle = (2.2 + length / 2) * Math.SQRT1_2;
     chalk(side * middle, -middle, 0.1, length, -side * 45 * DEG);
     // Batter's boxes: 4 ft by 6 ft, 6 inches off the plate.
@@ -337,7 +341,7 @@ function addFence(scene, park, units) {
   const panels = wallSegments(park).filter((seg) => !seg.foul).map((seg) => ({ ...seg, deg: sprayDeg(seg) }));
   for (const deg of park.signs.at) {
     // At the poles, the distance down the line itself, if that is what the park shows.
-    const distance = fenceDistance(park, park.signs.linesAtPoles && Math.abs(deg) > 40 ? 45 : deg);
+    const distance = fenceDistance(park, park.signs.linesAtPoles && Math.abs(deg) > 40 ? Math.sign(deg) * 45 : deg);
     const panel = panels.reduce((a, b) => (Math.abs(b.deg - deg) < Math.abs(a.deg - deg) ? b : a));
     const texture = paint(256, 128, (ctx) => {
       ctx.fillStyle = park.colors.signs;

@@ -13,6 +13,8 @@ import { createInput } from './ui/input.js';
 import { createPlayers } from './scene/players.js';
 import { createQuality } from './scene/quality.js';
 import { seenSpin } from './scene/seams.js';
+import { earnedByBests, earns } from './rules/unlock.js';
+import { PARKS } from './parks/parks.js';
 import { createSession } from './rules/session.js';
 import { createStadium } from './stadium/stadium.js';
 
@@ -93,6 +95,21 @@ export function startGame({ hud, storage, units, text }) {
   function endRound(round, isBest) {
     hud.showSummary(round, isBest);
     audio.music(true);
+    congratulate();
+  }
+
+  let newPark = null; // unlocked, but not yet congratulated on
+  function unlock(park) {
+    if (!storage.unlock(park.id)) return false;
+    hud.addPark(park);
+    newPark = park;
+    return true;
+  }
+  const locked = () => PARKS.filter((park) => park.unlock && !storage.isUnlocked(park.id));
+  function congratulate() {
+    if (!newPark) return;
+    hud.showUnlocked(newPark, pickPark);
+    newPark = null;
   }
 
   // unusedSteps: how many of this frame's steps come after this one.
@@ -116,9 +133,12 @@ export function startGame({ hud, storage, units, text }) {
       }
     }
     if (event.type === 'homer') {
+      // The homer already counts in session.round.
+      const unlocked = locked().filter((park) => earns(park, session.round)).filter(unlock);
       stadium.celebrate();
-      effects.celebrate(session.park);
+      effects.celebrate(session.park, unlocked.length ? 2 : 1);
       audio.cheer();
+      for (const park of unlocked) hud.showUnlockBanner(park);
     }
     if (event.type === 'result') {
       hud.update(session.round);
@@ -267,6 +287,7 @@ export function startGame({ hud, storage, units, text }) {
     dropRound();
     rig.snapHome();
     hud.showMenu();
+    congratulate();
   });
   // Practice has no last out, so the player ends it. It never counts toward best scores.
   hud.onEndPractice(() => {
@@ -276,11 +297,12 @@ export function startGame({ hud, storage, units, text }) {
     stadium.showScore(round);
     hud.showPracticeSummary(round);
   });
-  hud.onChangePark(() => {
+  function pickPark() {
     dropRound();
     tourTime = 0;
     hud.showParks();
-  });
+  }
+  hud.onChangePark(pickPark);
   hud.onPark((park) => {
     tourTime = 0;
     stadium.show(park);
@@ -355,5 +377,8 @@ export function startGame({ hud, storage, units, text }) {
   resize();
   hud.resetMenu();
   hud.showParks();
+  // Best scores from before there was anything to unlock count too.
+  for (const park of locked()) if (earnedByBests(park, PARKS, storage.getBest)) unlock(park);
+  congratulate();
   requestAnimationFrame(frame);
 }

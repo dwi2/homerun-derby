@@ -1,11 +1,14 @@
-import { CONFIG } from '../config.js';
+import { CONFIG, FT } from '../config.js';
+import { fenceDistance } from '../parks/field.js';
 import { battingStats } from '../rules/game.js';
 import { percent } from './units.js';
 
 const SWIPE = 40; // pixels
 
 // getBest(mode, difficulty, park) -> {homers, longestFt}
-export function createHud(root, getBest, units, parks, text, language) {
+// firstParks: the stadiums to choose from, until addPark adds another.
+export function createHud(root, getBest, units, firstParks, text, language) {
+  const parks = [...firstParks];
   const el = (id) => root.getElementById(id);
   let best = { homers: 0, longestFt: 0 };
   let park = parks[0];
@@ -35,26 +38,29 @@ export function createHud(root, getBest, units, parks, text, language) {
   // ---- Stadium picker ----
 
   const picking = () => !el('parks').hidden;
-  const dots = parks.map(() => el('park-dots').appendChild(root.createElement('span')));
+  const addDot = () => el('park-dots').appendChild(root.createElement('span'));
+  const dots = parks.map(addDot);
+  const nameOf = (one) => one.names?.[language] ?? one.name;
 
   function showPark() {
-    const { localName, fence } = park;
-    const name = park.names?.[language] ?? park.name;
-    const [line, centre] = [fence.lineFt, fence.centreFt].map(units.length);
+    const { localName } = park;
+    const name = nameOf(park);
+    const [left, centre, right] = [-45, 0, 45].map((deg) => units.length(fenceDistance(park, deg) / FT));
     el('park-name').textContent = name;
     el('park-local-name').textContent = localName === name ? '' : localName;
     el('park-local-name').lang = park.language ?? 'zh-Hant';
-    el('park-size').textContent = `${line} · ${centre} · ${line} ${units.lengthName}`;
+    el('park-size').textContent = `${left} · ${centre} · ${right} ${units.lengthName}`;
     el('menu-park').textContent = name;
     dots.forEach((dot, i) => dot.classList.toggle('on', parks[i] === park));
   }
   showPark();
 
-  function step(by) {
-    park = parks[(parks.indexOf(park) + by + parks.length) % parks.length];
+  function goTo(next) {
+    park = next;
     showPark();
     parkChanged(park);
   }
+  const step = (by) => goTo(parks[(parks.indexOf(park) + by + parks.length) % parks.length]);
 
   function choosePark() {
     el('parks').hidden = true;
@@ -121,6 +127,34 @@ export function createHud(root, getBest, units, parks, text, language) {
       el('menu').hidden = true;
       el('hud').hidden = true;
       el('parks').hidden = false;
+    },
+
+    // A stadium the player has just unlocked.
+    addPark(unlocked) {
+      parks.push(unlocked);
+      dots.push(addDot());
+    },
+    showUnlockBanner(unlocked) {
+      el('unlock-banner').textContent = text.unlocked(nameOf(unlocked));
+      el('unlock-banner').hidden = false;
+    },
+    // Congratulations, in place of the menu or the picker. Later brings that
+    // back; onVisit should go to the picker, which will be on the new stadium.
+    showUnlocked(unlocked, onVisit) {
+      const under = ['menu', 'parks'].map(el).find((section) => !section.hidden);
+      under.hidden = true;
+      el('unlock-text').textContent = text.unlockedText(nameOf(unlocked));
+      el('unlock-visit').textContent = text.visit(nameOf(unlocked));
+      el('unlock-visit').onclick = () => {
+        el('unlock').hidden = true;
+        goTo(unlocked);
+        onVisit();
+      };
+      el('unlock-later').onclick = () => {
+        el('unlock').hidden = true;
+        under.hidden = false;
+      };
+      el('unlock').hidden = false;
     },
 
     // The menu choices, so the players can switch sides as you pick.
@@ -212,7 +246,7 @@ export function createHud(root, getBest, units, parks, text, language) {
     clearPitch() {
       el('result').textContent = '';
       el('result').className = '';
-      el('readout').hidden = el('pitch-readout').hidden = true;
+      el('readout').hidden = el('pitch-readout').hidden = el('unlock-banner').hidden = true;
     },
 
     showHit(hit) {

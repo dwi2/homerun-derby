@@ -1,5 +1,5 @@
 import { DEG } from '../config.js';
-import { fenceDistance } from './field.js';
+import { fenceDistance, sprayDeg } from './field.js';
 
 // The shape of a park (see parks.js), shared by the physics and the graphics.
 
@@ -25,10 +25,12 @@ function besideLine(side, along, offset) {
 // out: the direction away from the field, sized so offset walls stay parallel.
 export function wallOutline(park) {
   const { width, backstop } = park.foulGround;
-  const pole = fenceDistance(park, 45);
-  const side = (sign) => [
-    [pole - 9, width * 0.4], [pole - 24, width * 0.7], [pole - 44, width * 0.93], [38, width], [23, width], [6, width],
-  ].map(([along, offset]) => besideLine(sign, along, offset));
+  const side = (sign) => {
+    const pole = fenceDistance(park, sign * 45);
+    return [
+      [pole - 9, width * 0.4], [pole - 24, width * 0.7], [pole - 44, width * 0.93], [38, width], [23, width], [6, width],
+    ].map(([along, offset]) => besideLine(sign, along, offset));
+  };
   const corner = (sign) => [43, 21].map((deg) => ({
     x: sign * backstop * Math.sin(deg * DEG),
     z: backstop * Math.cos(deg * DEG),
@@ -119,7 +121,11 @@ export function bankSegments(park, bank) {
     const fits = ({ x, z, oldWall }) => Math.hypot(oldWall.x - x, oldWall.z - z) > bank.fair.gap + bank.depth;
     return wallSegments(park).filter(({ a, b }) => fits(a) && fits(b));
   }
-  return wallSegments(park).filter((seg) => !seg.foul && !seg.battersEye);
+  const [least, most] = bank.fromCentre ?? [0, 90];
+  return wallSegments(park).filter((seg) => {
+    const deg = Math.abs(sprayDeg(seg));
+    return !seg.foul && !seg.battersEye && deg >= least && deg < most;
+  });
 }
 
 // The scalloped roof: one arch after another. Returns triangles as flat [x, y, z, ...].
@@ -162,10 +168,11 @@ export function canopyBays(park) {
   });
 }
 
-// Upright boxes behind the fence: the batter's eye, the big screen and a row of
-// buildings (a list), where a park has them. yaw turns local +z to face home.
+// Upright boxes beyond the field: the batter's eye, the big screen, a row of
+// buildings (a list), and a building's own walls (a list), glass front and
+// tower, where a park has them. yaw turns local +z to face home.
 export function fieldBoxes(park) {
-  const { battersEye: eye, screen, plaza } = park;
+  const { battersEye: eye, screen, plaza, building, tower } = park;
   const boxes = {};
   if (eye.top) {
     const depth = 0.8;
@@ -190,6 +197,18 @@ export function fieldBoxes(park) {
       };
     });
   }
+  if (building) {
+    const { left, right, front, back } = building;
+    const height = park.roof.top + park.roof.lift;
+    const [x, z, width, length] = [(left + right) / 2, (front + back) / 2, right - left, back - front];
+    boxes.glass = { x, y: height / 2, z: front - 0.5, width, height, depth: 1, yaw: 0 };
+    boxes.walls = [
+      { x, y: height / 2, z: back + 0.5, width, height, depth: 1, yaw: Math.PI },
+      { x: left - 0.5, y: height / 2, z, width: length, height, depth: 1, yaw: Math.PI / 2 },
+      { x: right + 0.5, y: height / 2, z, width: length, height, depth: 1, yaw: -Math.PI / 2 },
+    ];
+  }
+  if (tower) boxes.tower = { ...tower, y: tower.height / 2, yaw: Math.atan2(-tower.x, -tower.z) };
   return boxes;
 }
 
@@ -199,16 +218,37 @@ export function domeBall({ dome: { x, z, width, height } }) {
   return { x, y: height - radius, z, radius };
 }
 
-// The underside of a closed roof: part of a sphere, `top` above the middle of the building.
-export function roofHeight({ roof: { z: middle, radius, rim, top } }, x, z) {
+// The underside of a closed roof: a gable, or part of a sphere, `top` above the middle of the building.
+export function roofHeight({ roof }, x, z) {
+  const { z: middle, radius, rim, top, ridge, leftDeg, rightDeg, split, lift } = roof;
+  if (ridge !== undefined) {
+    return top - Math.abs(x - ridge) * Math.tan((x < ridge ? leftDeg : rightDeg) * DEG) + (z < split ? lift : 0);
+  }
   const rise = top - rim;
   const sphere = (radius ** 2 + rise ** 2) / (2 * rise);
   return top - sphere + Math.sqrt(sphere ** 2 - Math.min(radius, Math.hypot(x, z - middle)) ** 2);
 }
 
+// The two slopes of a gabled roof between two distances downfield. Triangles as flat [x, y, z, ...].
+export function gableTriangles(park, from, to) {
+  const { left, right } = park.building;
+  const { ridge } = park.roof;
+  const middle = (from + to) / 2;
+  const points = [];
+  for (const [a, b] of [[left, ridge], [ridge, right]]) {
+    const at = (x, z) => [x, roofHeight(park, x, middle), z];
+    for (const v of [at(a, to), at(b, to), at(b, from), at(a, to), at(b, from), at(a, from)]) points.push(...v);
+  }
+  return points;
+}
+
 // Part of the roof between two directions from its middle, in radians from home
 // plate's side. Triangles as flat [x, y, z, ...].
 export function roofTriangles(park, from = 0, to = Math.PI * 2) {
+  if (park.building) {
+    const { front, back } = park.building;
+    return [[front, park.roof.split], [park.roof.split, back]].flatMap((half) => gableTriangles(park, ...half));
+  }
   const { z: middle, radius } = park.roof;
   const across = Math.ceil((to - from) / 0.14);
   const rings = 9;

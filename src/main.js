@@ -10,7 +10,7 @@ const units = unitsFor(navigator.language);
 const language = languageFor(navigator.language);
 const text = TEXT[language];
 translatePage(document, language);
-const hud = createHud(document, storage.getBest, units, PARKS, text, language);
+const hud = createHud(document, storage.getBest, units, PARKS.filter((park) => !park.unlock || storage.isUnlocked(park.id)), text, language);
 
 try {
   const { startGame } = await import('./app.js');

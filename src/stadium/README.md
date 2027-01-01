@@ -8,6 +8,7 @@ Draws the stadium, from its description in `../parks/`.
 | `grandstand.js` | The two-deck grandstand, for stadiums with a `canopy` |
 | `taichung.js` | Parts only Taichung Stadium has |
 | `paypaydome.js` | Parts only Mizuho PayPay Dome has, such as the roof |
+| `escon.js` | Parts only ES CON Field has, such as the sliding roof and the glass wall |
 | `crowd.js` | The fans |
 | `cheer.js` | Makes people bob and jump |
 | `dugout.js` | The dugouts and the players in them |

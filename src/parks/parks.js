@@ -7,13 +7,15 @@ import { FT } from '../config.js';
 // fence: height is the wall's. Distances follow a smooth curve from line to centre.
 //   gaps: a nearer fence between centre and the lines, starting fromDeg either side
 //   of centre. The seats stay behind where the wall would have been.
+//   corners: instead of the curve, [degrees from centre, metres] where straight walls meet.
 //   padding: the height of the solid part, with a net above it.
 // foulGround: how far the side walls are from the foul lines, and the backstop
 //   from home plate.
 // dugout.along: distance from home plate, measured down the foul line.
 // stands: banks of seats. on: 'all', 'fair' or 'foul' ground,
 //   or the 'terrace' behind the gaps. upTo: how far down
-//   the foul lines. gap: from the wall to the first row. empty: share of empty seats.
+//   the foul lines. fromCentre: for 'fair', the degrees either side of centre it
+//   runs between. gap: from the wall to the first row. empty: share of empty seats.
 // battersEye: the plain dark section in centre field that the pitch is seen
 //   against. Wall panels whose middle is within halfWidth of centre belong to it.
 //   With a top, it is a screen that tall standing `out` behind the wall.
@@ -23,6 +25,11 @@ import { FT } from '../config.js';
 // batter: what the batter and the team in the right-field dugout wear. Pinstripes,
 //   cuffs, piping (down the trousers) and a number are optional. trim is for the dugout.
 // roof: a closed one. z: its middle. rim and top: heights at the edge and the middle.
+//   Or a gable running out to centre field: ridge: its x. leftDeg and rightDeg: the slopes.
+//   Beyond z = split it is `lift` higher, and slides back over the rest.
+// building: the upright walls under a gable. The front one is glass.
+// tower: a block of rooms beyond the outfield.
+// unlock: hidden until one round has this many homers, by mode and difficulty.
 // turf: artificial, with dirt only round the bases.
 // fireworks: where they go off, if not behind the outfield.
 // name is in English, names in the other languages, and localName as the park itself writes it.
@@ -320,4 +327,120 @@ export const PAYPAY_DOME = {
   },
 };
 
-export const PARKS = [DERBY, XINZHUANG, TAICHUNG, PAYPAY_DOME];
+// ES CON Field Hokkaido. The distances to the lines, centre and backstop, the
+// fence, the roof's height and slopes, and the size of the screens are published;
+// the rest is judged from photos.
+export const ES_CON = {
+  id: 'es-con',
+  name: 'ES CON Field',
+  names: { ja: 'エスコンフィールド', 'zh-TW': 'ES CON Field 北海道' },
+  localName: 'エスコンフィールドHOKKAIDO',
+  language: 'ja',
+  unlock: {
+    timing: { normal: 6, hard: 4, professional: 2 },
+    aim: { normal: 3, hard: 2, professional: 1 },
+  },
+  fence: { corners: [[-45, 97], [-22.5, 115], [0, 121], [22.5, 115], [45, 99]], height: 2.8, ...POLE },
+  foulGround: { width: 15.5, backstop: 15, wallHeight: 1.3 },
+  dugout: { along: 21, length: 20, depth: 2.8, height: 2.2 },
+  stands: [
+    {
+      on: 'fair',
+      fromCentre: [0, 28],
+      fair: { gap: 1, startHeight: 3.2 },
+      depth: 11,
+      rise: 4.5,
+      rows: 11,
+      empty: 0.2,
+      seats: '#26423f',
+      steps: '#565c5c',
+      front: '#131516',
+    },
+    {
+      // Above the bullpens, which are just behind the fence by the poles.
+      on: 'fair',
+      fromCentre: [28, 45],
+      fair: { gap: 8, startHeight: 5 },
+      depth: 9,
+      rise: 4,
+      rows: 9,
+      empty: 0.2,
+      seats: '#26423f',
+      steps: '#565c5c',
+      front: '#131516',
+    },
+    {
+      on: 'foul',
+      upTo: 91,
+      foul: { gap: 0.8, startHeight: 1.6 },
+      depth: 15,
+      rise: 5,
+      rows: 15,
+      empty: 0.15,
+      seats: '#2a4a47',
+      steps: '#626969',
+      front: '#131516',
+    },
+    {
+      on: 'foul',
+      upTo: 91,
+      foul: { gap: 10, startHeight: 9.5 },
+      depth: 10,
+      rise: 5,
+      rows: 10,
+      empty: 0.2,
+      seats: '#2a4a47',
+      steps: '#626969',
+      deck: true,
+    },
+    {
+      on: 'foul',
+      upTo: 56,
+      foul: { gap: 15, startHeight: 17 },
+      depth: 12,
+      rise: 7.5,
+      rows: 12,
+      empty: 0.25,
+      seats: '#2a4a47',
+      steps: '#626969',
+      deck: true,
+    },
+  ],
+  battersEye: { halfWidth: 16, out: 1.5, width: 32, top: 13 },
+  building: { left: -93, right: 93, front: -150, back: 50 },
+  roof: { top: 70, ridge: -8, leftDeg: 20, rightDeg: 17, split: -50, lift: 3.5 },
+  // TOWER 11, behind the seats in left field.
+  tower: { x: -70, z: -116, width: 30, depth: 11, height: 27 },
+  // The long screens over the first- and third-base sides.
+  wings: { x: 87, z: -49, width: 86, height: 16, y: 30 },
+  fireworks: { distance: 100, low: 28, high: 38 },
+  colors: {
+    wall: '#17191b',
+    wallTop: '#4db3de',
+    signs: '#ffffff',
+    pole: '#5cc0ea',
+    grass: '#35803a',
+    stripes: '#7cc466',
+    dirt: '#a65f40',
+    outside: '#1d2021',
+    shirts: ['#f4f5f5', '#f4f5f5', '#dfe6ea', '#2b7fc0', '#1d5b94', '#17191b', '#8b929c', '#5cc0ea'],
+  },
+  // After the Fighters' home uniform, without its logos and wordmarks.
+  batter: {
+    jersey: '#fafbfc',
+    trousers: '#f5f6f7',
+    cap: '#14589a',
+    shoes: '#17191b',
+    trim: '#4db3de',
+    cuffs: '#14589a',
+    piping: '#14589a',
+    number: { text: '11', color: '#14589a' },
+  },
+  signs: { at: [-43, -22.5, 0, 22.5, 43], width: 3.2, y: 1.3, linesAtPoles: true },
+  tour: {
+    from: { pos: [-21, 14, 4], look: [14, 25, -110] },
+    to: { pos: [21, 14, 4], look: [-30, 25, -110] },
+  },
+};
+
+export const PARKS = [DERBY, XINZHUANG, TAICHUNG, PAYPAY_DOME, ES_CON];

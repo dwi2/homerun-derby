@@ -233,19 +233,26 @@ function createFireworks(scene) {
     return { points, velocity: new Float32Array(SPARKS * 3), age: Infinity };
   });
 
+  function fire(burst, park, n) {
+    const angle = (Math.random() - 0.5) * 1.3;
+    const { distance: d, low, high } = park.fireworks ?? { distance: fenceDistance(park, 0) + 45, low: 34, high: 50 };
+    burst.points.position.set(d * Math.sin(angle), low + Math.random() * (high - low), -d * Math.cos(angle));
+    burst.points.material.color.set(COLORS[n % COLORS.length]);
+    burst.points.geometry.attributes.position.array.fill(0);
+    for (let i = 0; i < SPARKS; i++) {
+      const v = new THREE.Vector3().randomDirection().multiplyScalar(14 + Math.random() * 8);
+      burst.velocity.set([v.x, v.y, v.z], i * 3);
+    }
+  }
+
   return {
-    launch(park) {
+    // waves: how many times over
+    launch(park, waves = 1) {
       bursts.forEach((burst, n) => {
         burst.age = -n * 0.38; // negative: still waiting to go off
-        const angle = (Math.random() - 0.5) * 1.3;
-        const { distance: d, low, high } = park.fireworks ?? { distance: fenceDistance(park, 0) + 45, low: 34, high: 50 };
-        burst.points.position.set(d * Math.sin(angle), low + Math.random() * (high - low), -d * Math.cos(angle));
-        burst.points.material.color.set(COLORS[n % COLORS.length]);
-        burst.points.geometry.attributes.position.array.fill(0);
-        for (let i = 0; i < SPARKS; i++) {
-          const v = new THREE.Vector3().randomDirection().multiplyScalar(14 + Math.random() * 8);
-          burst.velocity.set([v.x, v.y, v.z], i * 3);
-        }
+        burst.wavesLeft = waves - 1;
+        burst.fire = () => fire(burst, park, n);
+        burst.fire();
       });
     },
 
@@ -256,6 +263,12 @@ function createFireworks(scene) {
         burst.points.visible = burst.age > 0;
         if (burst.age <= 0) continue;
         if (burst.age > 2.2) {
+          if (burst.wavesLeft > 0) {
+            burst.wavesLeft--;
+            burst.age = 0;
+            burst.fire();
+            continue;
+          }
           burst.age = Infinity;
           burst.points.visible = false;
           continue;
