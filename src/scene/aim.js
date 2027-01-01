@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { BAT_PROFILE, batLean, withinReach } from '../rules/bat.js';
 import { CONFIG } from '../config.js';
 
+// Draws the cursor's bat and dot thicker than a real bat, so they are easy to see.
+// Only for looks: contact never uses it.
+const CURSOR_THICKNESS = 1.5;
+
 // The strike zone outline, and the bat-shaped cursor used in Aim mode.
 export function createAim(scene, camera) {
   const { halfWidth, bottom, top } = CONFIG.zone;
@@ -29,12 +33,12 @@ export function createAim(scene, camera) {
 
   // A whole bat, pointing +x, with the sweet spot (the dot) at its origin.
   const sweetSpot = CONFIG.bat.length - CONFIG.bat.sweetSpotFromEnd;
-  const edge = (sign) => BAT_PROFILE.map(([radius, y]) => new THREE.Vector2(y - sweetSpot, sign * radius));
+  const edge = (sign) => BAT_PROFILE.map(([radius, y]) => new THREE.Vector2(y - sweetSpot, sign * radius * CURSOR_THICKNESS));
   const outline = new THREE.Shape([...edge(-1), ...edge(1).reverse()]);
   const cursor = new THREE.Group();
   group.add(cursor);
   add(cursor, new THREE.ShapeGeometry(outline), overlay('#ffc93c', 0.55));
-  add(cursor, new THREE.CircleGeometry(0.016, 20), overlay('#ffffff', 0.95)).renderOrder = 11;
+  add(cursor, new THREE.CircleGeometry(0.016 * CURSOR_THICKNESS, 28), overlay('#ffffff', 0.95)).renderOrder = 11;
 
   // Where the ball crossed, shown after a miss or a pitch let go.
   const crossed = new THREE.Group();
