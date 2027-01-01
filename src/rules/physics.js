@@ -1,7 +1,7 @@
 import * as RAPIER from '#rapier';
 import { CONFIG } from '../config.js';
 import { aeroAccel } from './aero.js';
-import { bankSegments, bowlWalls, canopyTriangles, domeBall, dugouts, fieldBoxes, roofTriangles, standsPoint, wallSegments } from '../parks/ballpark.js';
+import { bankSegments, bowlWalls, canopyTriangles, domeBall, dugouts, fieldBoxes, roofTriangles, standsPoint, walkwayTriangles, wallSegments } from '../parks/ballpark.js';
 import { polePosition } from '../parks/field.js';
 import { DERBY } from '../parks/parks.js';
 
@@ -115,6 +115,7 @@ function buildBallpark(world, park) {
     surface(points);
   }
   if (park.canopy) surface(canopyTriangles(park));
+  if (park.outerWall) surface(walkwayTriangles(park));
   if (park.roof) surface(roofTriangles(park));
   if (park.roof && !park.building) {
     for (const [low, high] of Object.values(bowlWalls(park))) {

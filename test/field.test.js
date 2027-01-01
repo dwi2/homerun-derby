@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEG, FT } from '../src/config.js';
 import { fenceDistance, fenceEvent, isFair, polePosition, sprayDeg } from '../src/parks/field.js';
-import { DERBY, ES_CON, PAYPAY_DOME, TAICHUNG, XINZHUANG } from '../src/parks/parks.js';
+import { DERBY, ES_CON, PAYPAY_DOME, TAICHUNG, TAINAN, XINZHUANG } from '../src/parks/parks.js';
 
 const at = (deg, dist, y) => ({ x: dist * Math.sin(deg * DEG), y, z: -dist * Math.cos(deg * DEG) });
 
@@ -77,6 +77,10 @@ test("ES CON Field's fence is straight between its corners", () => {
     const [a, b, c] = [from, from + (to - from) * 0.3, to].map((deg) => at(deg, fenceDistance(ES_CON, deg), 0));
     assert.ok(Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) < 1e-6);
   });
+});
+
+test('Asia-Pacific Stadium is 330 ft at the lines and 400 in centre', () => {
+  for (const [deg, feet] of [[-45, 330], [0, 400], [45, 330]]) assert.ok(Math.abs(fenceDistance(TAINAN, deg) / FT - feet) < 1e-6);
 });
 
 test('the same ball can clear one park and not the other', () => {

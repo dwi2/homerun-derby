@@ -20,6 +20,10 @@ import { FT } from '../config.js';
 //   against. Wall panels whose middle is within halfWidth of centre belong to it.
 //   With a top, it is a screen that tall standing `out` behind the wall.
 //   Without, it is a cover over the seats.
+// outerWall: what closes the outfield off: its distance behind the fence, and its height,
+//   which is also the height of the walkway behind the seats.
+// canopy: the roof over the upper deck. from and to are distances behind the wall.
+//   arch: how far each scallop rises, or 0 for a plain roof. color: its cloth or steel.
 // seats: one colour, or a list that the blocks take in turn. far: another colour
 //   from some way down the lines.
 // batter: what the batter and the team in the right-field dugout wear. Pinstripes,
@@ -126,7 +130,7 @@ export const XINZHUANG = {
     },
   ],
   battersEye: { halfWidth: 16, out: 1.5, width: 31, base: 5, top: 13, color: '#0b1713', baseColor: '#12352b' },
-  // White scalloped roof over the upper deck. from and to are distances behind the wall.
+  // White scalloped roof over the upper deck.
   canopy: { upTo: 76, from: 9.5, to: 24, height: 20.5, arch: 2.6, tilt: 1.6, bay: 9, glow: '#7d858c' },
   // The big screen, just to the right of the batter's eye.
   screen: { x: 32, z: -127, y: 15.5, width: 26, height: 9.75, name: 'XINZHUANG' },
@@ -266,6 +270,95 @@ export const TAICHUNG = {
   tour: {
     from: { pos: [14, 15, -88], look: [-6, 19, 10] },
     to: { pos: [8, 18, 12], look: [-2, 9, -90] },
+  },
+};
+
+// Asia-Pacific Stadium, Tainan. The distances to the lines and centre are published;
+// the rest is judged from photos.
+export const TAINAN = {
+  id: 'tainan',
+  name: 'Asia-Pacific Stadium',
+  names: { ja: '亜太球場', 'zh-TW': '亞太棒球場' },
+  localName: '亞太棒球場',
+  fence: { centreFt: 400, lineFt: 330, height: 2.5, ...POLE },
+  foulGround: { width: 17, backstop: 18, wallHeight: 1.4 },
+  dugout: { along: 21, length: 20, depth: 2.8, height: 2.2 },
+  stands: [
+    {
+      on: 'fair',
+      fair: { gap: 1.5, startHeight: 3.4 },
+      depth: 12,
+      rise: 5,
+      rows: 12,
+      empty: 0.42,
+      seats: '#1c8a5a',
+      steps: '#7d868a',
+    },
+    {
+      on: 'foul',
+      upTo: 92,
+      foul: { gap: 0.8, startHeight: 1.7 },
+      depth: 17,
+      rise: 6.5,
+      rows: 17,
+      empty: 0.35,
+      seats: '#7b8388',
+      far: { from: 5, seats: '#1c8a5a' },
+      steps: '#8b9396',
+    },
+    {
+      on: 'foul',
+      upTo: 77,
+      foul: { gap: 12, startHeight: 10.5 },
+      depth: 14,
+      rise: 8,
+      rows: 14,
+      empty: 0.42,
+      seats: '#7b8388',
+      far: { from: 5, seats: '#1f9360' },
+      steps: '#8b9396',
+      deck: true,
+    },
+  ],
+  battersEye: { halfWidth: 16, out: 1.5, width: 32, base: 4, top: 13, color: '#0b1713', baseColor: '#12352b' },
+  // One smooth steel roof, highest at the front.
+  canopy: { upTo: 77, from: 9, to: 30, height: 24, arch: 0, tilt: 3, bay: 9, color: '#5c656c', glow: '#22272b', lamps: true },
+  screen: { x: -35, z: -139, y: 17, width: 30, height: 10, name: 'TAINAN' },
+  masts: [-25, 25],
+  flags: { at: [15, 16.5, 18], color: '#f07a22', glow: '#5a2708' },
+  outerWall: { out: 18, height: 8.4 },
+  colors: {
+    wall: '#123f31',
+    wallTop: '#e8b62c',
+    signs: '#ffffff',
+    pole: '#f5cf1e',
+    grass: '#35803a',
+    stripes: '#7cc466',
+    dirt: '#a9552f',
+    outside: '#2a3033',
+    ribbon: '#f07a22',
+    shirts: ['#f07a22', '#f28c3a', '#e56a18', '#f1f3f5', '#1b1b1e', '#f07a22', '#3c4a63', '#f1f3f5'],
+  },
+  // After the Uni-Lions' 2026 home uniform, without its logos and wordmarks.
+  batter: {
+    jersey: '#fafbfc',
+    trousers: '#f5f6f7',
+    cap: '#17181b',
+    shoes: '#17181b',
+    trim: '#f07a22',
+    cuffs: '#17181b',
+    piping: '#f07a22',
+    number: { text: '24', color: '#17181b', outline: '#f07a22' },
+  },
+  // After the Uni-Lions' orange 2026 road jersey.
+  away: {
+    jersey: '#f07a22', trousers: '#f5f6f7', cap: '#17181b', shoes: '#17181b', trim: '#f07a22',
+    cuffs: '#17181b', piping: '#f07a22', number: { text: '32', color: '#ffffff', outline: '#17181b' },
+  },
+  signs: { at: [-43, -23, 0, 23, 43], width: 3.2, y: 1.2, linesAtPoles: true },
+  tour: {
+    from: { pos: [-20, 15, -86], look: [4, 16, 10] },
+    to: { pos: [-10, 19, 12], look: [-8, 10, -90] },
   },
 };
 
@@ -464,4 +557,4 @@ export const ES_CON = {
   },
 };
 
-export const PARKS = [DERBY, XINZHUANG, TAICHUNG, PAYPAY_DOME, ES_CON];
+export const PARKS = [DERBY, XINZHUANG, TAICHUNG, TAINAN, PAYPAY_DOME, ES_CON];

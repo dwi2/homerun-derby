@@ -79,12 +79,12 @@ function addUpperDeck(parent, park) {
 }
 
 function addCanopy(parent, park) {
-  const { height, tilt, from, to, arch, glow, lamps } = park.canopy;
+  const { height, tilt, from, to, arch, color = '#c9ced2', glow, lamps } = park.canopy;
   const roof = new THREE.BufferGeometry();
   roof.setAttribute('position', new THREE.Float32BufferAttribute(canopyTriangles(park), 3));
   roof.computeVertexNormals();
   // The floodlights shine through the cloth, so it glows a little on both sides.
-  parent.add(new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ color: '#c9ced2', emissive: glow, side: THREE.DoubleSide })));
+  parent.add(new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ color, emissive: glow, side: THREE.DoubleSide })));
 
   // A white column at the back of every arch, and a beam reaching forward.
   const upper = park.stands[2];
@@ -196,6 +196,10 @@ function isClear(park, x, z) {
     const deg = Math.atan2(x, -z) / DEG;
     const { fronts, depth } = park.plaza;
     if (deg > fronts[0][0] - 3 && deg < fronts.at(-1)[0] + 8 && Math.hypot(x, z) < fronts[0][1] + depth + 15) return false;
+  }
+  if (park.outerWall) {
+    const deg = Math.atan2(x, -z) / DEG;
+    if (Math.abs(deg) < 55 && Math.hypot(x, z) < fenceDistance(park, deg) + park.outerWall.out + 8) return false;
   }
   if (park.road) {
     const { yaw } = park.road;
