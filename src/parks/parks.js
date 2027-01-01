@@ -24,6 +24,7 @@ import { FT } from '../config.js';
 //   from some way down the lines.
 // batter: what the batter and the team in the right-field dugout wear. Pinstripes,
 //   cuffs, piping (down the trousers) and a number are optional. trim is for the dugout.
+// away: what the same club wears as the visitors, at the other stadiums.
 // roof: a closed one. z: its middle. rim and top: heights at the edge and the middle.
 //   Or a gable running out to centre field: ridge: its x. leftDeg and rightDeg: the slopes.
 //   Beyond z = split it is `lift` higher, and slides back over the rest.
@@ -155,6 +156,11 @@ export const XINZHUANG = {
     cuffs: '#1f52cf',
     number: { text: '26', color: '#14234a' },
   },
+  // After the Fubon Guardians' blue road jersey.
+  away: {
+    jersey: '#1f52cf', trousers: '#f4f5f7', cap: '#1f52cf', shoes: '#141a2b', trim: '#1f52cf',
+    cuffs: '#f4f5f7', number: { text: '18', color: '#ffffff', outline: '#14234a' },
+  },
   signs: { at: [-43, -23, 0, 23, 43], width: 3.2, y: 1.15, linesAtPoles: true },
   tour: {
     from: { pos: [24, 13, -22], look: [-40, 9, -26] },
@@ -251,6 +257,11 @@ export const TAICHUNG = {
     piping: '#18244a',
     number: { text: '10', color: '#18244a' },
   },
+  // After the CTBC Brothers' navy road jersey.
+  away: {
+    jersey: '#1c264a', trousers: '#f1f1ec', cap: '#18244a', shoes: '#141a2b', trim: '#e8b62c',
+    cuffs: '#f6b01c', piping: '#f6b01c', number: { text: '17', color: '#f6b01c', outline: '#141a2b' },
+  },
   signs: { at: [-43, -23, 0, 23, 43], width: 3.2, y: 1.2, linesAtPoles: true },
   tour: {
     from: { pos: [14, 15, -88], look: [-6, 19, 10] },
@@ -319,6 +330,11 @@ export const PAYPAY_DOME = {
     cuffs: '#f5c800',
     piping: '#17181b',
     number: { text: '24', color: '#17181b' },
+  },
+  // After the SoftBank Hawks' black road jersey.
+  away: {
+    jersey: '#34363c', trousers: '#f6f6f2', cap: '#17181b', shoes: '#17181b', trim: '#f5c800',
+    cuffs: '#f6f6f2', piping: '#8d9196', number: { text: '41', color: '#ffffff', outline: '#8d9196' },
   },
   signs: { at: [-43, -22.5, 0, 22.5, 43], width: 3.2, y: 1.3, linesAtPoles: true },
   tour: {
@@ -435,6 +451,11 @@ export const ES_CON = {
     cuffs: '#14589a',
     piping: '#14589a',
     number: { text: '11', color: '#14589a' },
+  },
+  // After the Fighters' 2027 road uniform: black with blue trim, and grey trousers.
+  away: {
+    jersey: '#30343d', trousers: '#cfd5dc', cap: '#17191b', shoes: '#17191b', trim: '#4f8fe0',
+    cuffs: '#4f8fe0', number: { text: '21', color: '#e4f1fb', outline: '#2f6fc4' },
   },
   signs: { at: [-43, -22.5, 0, 22.5, 43], width: 3.2, y: 1.3, linesAtPoles: true },
   tour: {

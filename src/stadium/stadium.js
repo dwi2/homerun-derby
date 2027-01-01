@@ -28,7 +28,7 @@ export function createStadium(scene, units, text) {
   let showing = null;
 
   // Built the first time it is shown, then kept.
-  function build(park) {
+  function build(park, visitors) {
     const group = new THREE.Group();
     scene.add(group);
     addField(group, park);
@@ -52,13 +52,15 @@ export function createStadium(scene, units, text) {
       addTowers(group, park);
       addScoreboard(group, park, score.texture);
     }
-    return { group, animate, roof, crowd: createCrowd(group, park), teams: createDugouts(group, park) };
+    return { group, animate, roof, crowd: createCrowd(group, park), teams: createDugouts(group, park, visitors) };
   }
 
   return {
-    show(park) {
-      if (!built.has(park)) built.set(park, build(park));
+    // visitors: what the team in the left-field dugout wears.
+    show(park, visitors) {
+      if (!built.has(park)) built.set(park, build(park, visitors));
       const next = built.get(park);
+      next.teams.dressVisitors(visitors);
       if (next === showing) return;
       if (showing) showing.group.visible = false;
       showing = next;

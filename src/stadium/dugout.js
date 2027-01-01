@@ -2,29 +2,33 @@ import * as THREE from 'three';
 import { dugouts } from '../parks/ballpark.js';
 import { createCheer, instancedPeople } from './cheer.js';
 
-// Same colours as the pitcher.
-const VISITORS = { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', trim: '#c8453b' };
 const SKIN = ['#e3b592', '#c68a64', '#9a6242', '#6b4129'];
 
-export function createDugouts(scene, park) {
+// visitors: what the team in the left-field dugout wears, until dressVisitors.
+export function createDugouts(scene, park, visitors) {
   // The batter's team has the right-field side.
-  const teams = { left: VISITORS, right: park.batter };
-  const cheers = {};
+  const uniforms = { left: visitors, right: park.batter };
+  const shelters = {};
+  const teams = {};
   for (const dugout of dugouts(park)) {
     const name = dugout.side < 0 ? 'left' : 'right';
-    addShelter(scene, dugout, teams[name].trim);
-    cheers[name] = addTeam(scene, dugout, teams[name]);
+    shelters[name] = addShelter(scene, dugout, uniforms[name].trim);
+    teams[name] = addTeam(scene, dugout, uniforms[name]);
   }
   return {
-    celebrate: () => cheers.right.cheer(),
+    dressVisitors(uniform) {
+      shelters.left.color.set(uniform.trim);
+      teams.left.wear(uniform);
+    },
+    celebrate: () => teams.right.cheer.cheer(),
     update(dt) {
-      cheers.left.update(dt);
-      cheers.right.update(dt);
+      teams.left.cheer.update(dt);
+      teams.right.cheer.update(dt);
     },
   };
 }
 
-// Built facing local +z, then turned toward the field.
+// Built facing local +z, then turned toward the field. Returns the trim's material.
 function addShelter(scene, { x, z, yaw, length, depth, height }, trim) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
@@ -48,7 +52,8 @@ function addShelter(scene, { x, z, yaw, length, depth, height }, trim) {
   box(length, height, 0.15, inside, 0, height / 2, -front + 0.08);
   for (const end of [-1, 1]) box(0.2, height, depth, roof, (end * length) / 2, height / 2, 0);
   box(length + 0.6, 0.18, depth + 0.5, roof, 0, height + 0.09, 0.1);
-  box(length + 0.6, 0.3, 0.06, matte(trim), 0, height + 0.05, front + 0.38);
+  const edge = matte(trim);
+  box(length + 0.6, 0.3, 0.06, edge, 0, height + 0.05, front + 0.38);
   box(length - 1, 0.08, 0.45, wood, 0, 0.46, -front + 0.55);
   box(length - 1, 0.35, 0.06, wood, 0, 0.85, -front + 0.3);
 
@@ -57,6 +62,7 @@ function addShelter(scene, { x, z, yaw, length, depth, height }, trim) {
   box(rail, 0.07, 0.07, steel, 0, 1.05, front);
   box(rail, 0.05, 0.05, steel, 0, 0.6, front);
   for (let post = 0; post <= 8; post++) box(0.06, 1.05, 0.06, steel, (post / 8 - 0.5) * rail, 0.52, front);
+  return edge;
 }
 
 function addTeam(scene, { x, z, yaw, length, depth }, team) {
@@ -90,10 +96,18 @@ function addTeam(scene, { x, z, yaw, length, depth }, team) {
 
   const cheer = createCheer();
   const add = (geometry, items) => instancedPeople(scene, geometry, cheer.material(), items);
-  add(new THREE.CapsuleGeometry(0.17, 0.28, 4, 12).scale(1.15, 1, 0.75).translate(0, 0.3, 0), parts.shirts);
+  const recolor = {};
+  recolor.shirts = add(new THREE.CapsuleGeometry(0.17, 0.28, 4, 12).scale(1.15, 1, 0.75).translate(0, 0.3, 0), parts.shirts);
   add(new THREE.SphereGeometry(0.12, 14, 10), parts.heads);
-  add(new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), parts.caps);
-  add(new THREE.BoxGeometry(0.15, 0.15, 0.5), parts.thighs);
-  add(new THREE.CylinderGeometry(0.075, 0.06, 0.88, 10), parts.shins);
-  return cheer;
+  recolor.caps = add(new THREE.SphereGeometry(0.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), parts.caps);
+  recolor.thighs = add(new THREE.BoxGeometry(0.15, 0.15, 0.5), parts.thighs);
+  recolor.shins = add(new THREE.CylinderGeometry(0.075, 0.06, 0.88, 10), parts.shins);
+  return {
+    cheer,
+    wear(uniform) {
+      recolor.shirts(() => uniform.jersey);
+      recolor.caps(() => uniform.cap);
+      for (const part of ['thighs', 'shins']) recolor[part](() => uniform.trousers);
+    },
+  };
 }

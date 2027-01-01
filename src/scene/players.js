@@ -178,7 +178,7 @@ function createFigure(parent, { jersey, trousers, cap, shoes = cap, glove = null
     back.material.needsUpdate = true;
   }
 
-  // A left-handed batter is drawn mirrored, so the number has to be turned back.
+  // A left-hander is drawn mirrored, so the number has to be turned back.
   function mirrorNumber(mirrored) {
     const { map } = back.material;
     if (!map) return;
@@ -201,13 +201,13 @@ function pinstripes({ jersey, pinstripes: color }, count) {
   return texture;
 }
 
-function numberPicture({ text, color }) {
+function numberPicture({ text, color, outline = '#ffffff' }) {
   const texture = paint(256, 256, (ctx, w, h) => {
     ctx.font = '800 230px "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = outline;
     ctx.lineWidth = 22;
     ctx.strokeText(text, w / 2, h / 2 + 8, w - 24);
     ctx.fillStyle = color;
@@ -317,12 +317,11 @@ function createBat(parent) {
   return bat;
 }
 
-export function createPlayers(scene, firstPark) {
+export function createPlayers(scene, firstPark, firstVisitors) {
   const pitcher = new THREE.Group();
   scene.add(pitcher);
-  const VISITOR = { jersey: '#c8453b', trousers: '#dcdcd6', cap: '#7f1f1b', shoes: '#7f1f1b' };
-  const visitor = createFigure(pitcher, { ...VISITOR, glove: '#7a4a26' });
-  visitor.wear(VISITOR);
+  const visitor = createFigure(pitcher, { ...firstVisitors, glove: '#7a4a26' });
+  visitor.wear(firstVisitors);
   const batter = new THREE.Group();
   scene.add(batter);
   const { pose: poseBatter, wear, mirrorNumber } = createFigure(batter, firstPark.batter);
@@ -334,6 +333,7 @@ export function createPlayers(scene, firstPark) {
   function updatePitcher(session, time, throws) {
     const side = throws === 'left' ? -1 : 1;
     pitcher.scale.x = side;
+    visitor.mirrorNumber(side < 0);
     let t = 0;
     if (session?.phase) {
       const releasedAt = session.releaseTime;
@@ -383,6 +383,7 @@ export function createPlayers(scene, firstPark) {
     pitcherHand,
     // The batter plays for the home team.
     dressFor: (park) => wear(park.batter),
+    dressVisitors: visitor.wear,
     update(session, time, bats, throws) {
       updatePitcher(session, time, throws);
       updateBatter(session, time, bats);

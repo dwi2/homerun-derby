@@ -16,6 +16,7 @@ import { seenSpin } from './scene/seams.js';
 import { earnedByBests, earns } from './rules/unlock.js';
 import { PARKS } from './parks/parks.js';
 import { createSession } from './rules/session.js';
+import { pickVisitors } from './rules/visitors.js';
 import { createStadium } from './stadium/stadium.js';
 
 // Connects the rules and physics to the graphics, input and sound.
@@ -38,8 +39,21 @@ export function startGame({ hud, storage, units, text }) {
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
   const rig = createCameraRig(camera);
   const stadium = createStadium(scene, units, text);
-  stadium.show(hud.chosenPark());
-  const players = createPlayers(scene, hud.chosenPark());
+  // A club from one of the stadiums the player can choose, except the home one.
+  const someVisitors = (last) => pickVisitors(
+    hud.chosenPark(),
+    PARKS.filter((park) => !park.unlock || storage.isUnlocked(park.id)),
+    Math.random,
+    last,
+  );
+  let visitors = someVisitors();
+  stadium.show(hud.chosenPark(), visitors);
+  const players = createPlayers(scene, hud.chosenPark(), visitors);
+  function newVisitors() {
+    visitors = someVisitors(visitors);
+    stadium.show(hud.chosenPark(), visitors);
+    players.dressVisitors(visitors);
+  }
   const effects = createEffects(scene);
   const audio = createAudio();
   const aim = createAim(scene, camera);
@@ -235,6 +249,7 @@ export function startGame({ hud, storage, units, text }) {
 
   function startRound({ mode, difficulty, bats, throws, practice }) {
     dragBat.reset();
+    newVisitors();
     stadium.closeRoof();
     input.cancelDrag();
     rig.snapHome(); // it may still be out where the last round's final hit landed
@@ -305,7 +320,7 @@ export function startGame({ hud, storage, units, text }) {
   hud.onChangePark(pickPark);
   hud.onPark((park) => {
     tourTime = 0;
-    stadium.show(park);
+    newVisitors();
     players.dressFor(park);
   });
   hud.onResume(() => setPaused(false));
