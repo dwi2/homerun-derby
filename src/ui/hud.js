@@ -266,8 +266,8 @@ export function createHud(root, getBest, units, firstParks, text, language) {
       }
       el('result').textContent = message;
       el('result').className = result.kind;
-      // What it was, if the batter let it go.
-      if (result.kind === 'take' || result.kind === 'check') {
+      // What it was, if the batter didn't hit it.
+      if (['take', 'check', 'miss'].includes(result.kind)) {
         el('pitch-speed').textContent = units.speed(pitch.speedMph);
         el('pitch-type').textContent = text.pitches[pitch.type];
         el('pitch-readout').hidden = false;

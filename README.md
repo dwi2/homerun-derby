@@ -28,7 +28,7 @@ Open http://localhost:8000. Run the tests with `npm test`.
 
 ## Play
 
-You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is free, and so is a check swing. Either way, you see how fast the pitch was and what type.
+You get 10 outs. Any swing that isn't a homer is an out. Letting a pitch go is free, and so is a check swing. Whenever you don't hit the ball, swing or no swing, you see how fast the pitch was and what type.
 
 **Practice** has unlimited outs and doesn't count homers or touch your best scores. It shows your swings, contact rate (fouls included), average exit velocity and longest fair hit instead, homer or not. To finish, pause and choose End practice.
 
