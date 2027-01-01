@@ -69,16 +69,35 @@ test('an ordinary hit cracks almost as brightly as the hardest, and only a mishi
   assert.ok(mishit < ordinary - 6, `${mishit} dB, ordinary ${ordinary}`);
 });
 
-test('any decent hit is high, and rings just long enough to sound like wood', () => {
+// The targets below are from a recording of a real wooden bat, hit near the sweet
+// spot: https://www.acs.psu.edu/drussell/bats/crack-ping.html
+const dB = (ratio) => 10 * Math.log10(ratio);
+
+test('a good hit is loudest around its knock, and fades evenly toward the high pitches', () => {
   for (const mph of [80, 112]) {
-    // Seconds until 90% of the sound's energy has gone by.
-    const length = average(mph, (data) => {
-      const total = data.reduce((sum, s) => sum + s * s, 0);
-      let sum = 0;
-      return data.findIndex((s) => (sum += s * s) >= 0.9 * total) / RATE;
-    });
-    assert.ok(length > 0.012 && length < 0.018, `${mph} mph lasts ${length} s`);
-    const high = average(mph, (data) => band(data, 2000, 8000) / band(data, 100, 8000));
-    assert.ok(high > 0.4, `${mph} mph is ${high} high`);
+    const perHz = (from, to) => average(mph, (data) => band(data, from, to)) / (to - from);
+    const knock = perHz(400, 1250);
+    // About -3, -9 and -16 dB on the recording; a few dB brighter here.
+    for (const [from, to, least, most] of [[1250, 2500, -7, 0], [2500, 5000, -12, -4], [5000, 8000, -18, -8]]) {
+      const level = dB(perHz(from, to) / knock);
+      assert.ok(level > least && level < most, `${mph} mph, ${from} to ${to} Hz: ${level} dB`);
+    }
   }
+});
+
+test('it cracks like wood and has no note, unlike a metal bat', () => {
+  // 1 would be pure noise, and 0 a pure note. The recording is 0.34.
+  const noisiness = average(112, (data) => {
+    const power = [];
+    for (let f = 300; f < 8000; f += 20) power.push(tone(data, f) ** 2);
+    const mean = power.reduce((sum, x) => sum + x, 0) / power.length;
+    return Math.exp(power.reduce((sum, x) => sum + Math.log(x), 0) / power.length) / mean;
+  });
+  assert.ok(noisiness > 0.2, `${noisiness}`);
+});
+
+test('most of the crack is over in an instant, with a short knock behind it', () => {
+  const drop = (from) => 2 * dB(average(112, (data) => level(data, from, from + 0.002) / level(data, 0, 0.002)));
+  assert.ok(drop(0.005) < -6, `${drop(0.005)} dB after 5 ms`);
+  assert.ok(drop(0.04) < -22 && drop(0.04) > -40, `${drop(0.04)} dB after 40 ms`);
 });
