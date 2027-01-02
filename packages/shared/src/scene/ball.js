@@ -2,6 +2,16 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { GRIPS, seamPoint, seenSpin } from './seams.js';
 
+const TRUE_SIZE = 8; // metres from the camera. Any closer, and the ball is drawn at its real size
+
+// How much bigger than real to draw the ball, this far from the camera.
+// A real one vanishes at 100 m, so a hit never looks smaller than it does at
+// TRUE_SIZE. A pitch gets less help, so that it looks bigger as it comes closer.
+export function ballScale(distance, isHit) {
+  const far = Math.max(1, distance / TRUE_SIZE);
+  return isHit ? far : Math.sqrt(far);
+}
+
 // The baseball, with its seams.
 export function createBall(scene) {
   const { radius } = CONFIG.ball;
