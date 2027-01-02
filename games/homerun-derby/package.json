@@ -1,0 +1,11 @@
+{
+  "name": "homerun-derby",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "@baseball/shared": "0.1.0",
+    "three": "0.188.0"
+  }
+}
