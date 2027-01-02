@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createAim } from '@baseball/shared/scene/aim.js';
 import { boardFor } from './ui/board.js';
 import { createAudio } from '@baseball/shared/sound/audio.js';
-import { createBall } from '@baseball/shared/scene/ball.js';
+import { ballScale, createBall } from '@baseball/shared/scene/ball.js';
 import { createCameraRig, metresPerPixel } from '@baseball/shared/scene/camera.js';
 import { createClock } from '@baseball/shared/rules/clock.js';
 import { CONFIG } from '@baseball/shared/config.js';
@@ -196,9 +196,9 @@ export function startGame({ hud, storage, units, text }) {
     } else {
       ball.position.lerpVectors(session.prevBallPos, session.ballPos, alpha);
     }
-    // A real ball vanishes at 100 m, so grow it with distance.
-    const distance = camera.position.distanceTo(ball.position);
-    ball.scale.setScalar(Math.max(1, distance / 8));
+    // swingInfo.hit is known before the bat gets there, so check the phase too.
+    const isHit = Boolean(session?.swingInfo?.hit) && session.phase !== 'pitch';
+    ball.scale.setScalar(ballScale(camera.position.distanceTo(ball.position), isHit));
   }
 
   let tourTime = 0;
