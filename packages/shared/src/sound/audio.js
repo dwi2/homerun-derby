@@ -1,5 +1,6 @@
 import { batCrack, parkEcho } from './batsound.js';
 import { crowdVoices } from './crowdvoice.js';
+import { HEARD, catchStrength, glovePop } from './glovesound.js';
 import { renderOrgan } from './music.js';
 import { rocketLaunch } from './rocketsound.js';
 
@@ -158,6 +159,23 @@ export function createAudio() {
       const ring = ctx.createGain();
       ring.gain.value = 0.7 * strength ** 2; // so the echo doesn't blur an ordinary hit
       source.connect(ring).connect(echo);
+      source.start();
+    }),
+
+    // A ball caught in a glove. by: 'catcher' or 'pitcher'.
+    caught: whenReady((by, speedMph) => {
+      const { volume, cutoff, echo: answer } = HEARD[by];
+      const source = ctx.createBufferSource();
+      source.buffer = toBuffer(glovePop(ctx.sampleRate, catchStrength(speedMph)));
+      const distance = ctx.createBiquadFilter();
+      distance.type = 'lowpass';
+      distance.frequency.value = cutoff;
+      const out = ctx.createGain();
+      out.gain.value = volume;
+      source.connect(distance).connect(out).connect(master);
+      const ring = ctx.createGain();
+      ring.gain.value = answer;
+      out.connect(ring).connect(echo);
       source.start();
     }),
 

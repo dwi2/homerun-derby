@@ -106,6 +106,7 @@ export const CONFIG = {
 
   // Where a right-hander lets go of the ball. A left-hander is mirrored.
   release: { x: -0.5, y: 1.8, z: -16.8 },
+  catcherZ: 1.2, // how far behind the plate the unseen catcher's glove is
   // The unseen catcher's throw back after a pitch that isn't hit.
   // from: out of sight, below the camera. to: a right-hander's glove, mirrored
   // for a left-hander. seconds: has to fit in timing.result.take and check.

@@ -1,10 +1,13 @@
-import { CONFIG, FT } from '../config.js';
+import { CONFIG, FT, MPH } from '../config.js';
 import { simulateFlight } from './aero.js';
 import { batAxes, batLean } from './bat.js';
 import { aimOffsets, launchState, resolveContact, timingOffsets } from './contact.js';
 import { fenceEvent, isFair } from '../parks/field.js';
 import { DERBY } from '../parks/parks.js';
 import { choosePitch, releasePoint, solveRelease } from './pitching.js';
+
+const { from, to, seconds } = CONFIG.returnThrow;
+const THROW_BACK_MPH = (from.z - to.z) / seconds / MPH;
 
 // Which way a swing missed the ball, ignoring its timing.
 function whereMissed({ dy, dx }) {
@@ -38,6 +41,7 @@ export function createSession({
   let swingInfo = null; // the swing at this pitch
   let batSwing = null; // the latest swing, which may be a practice one
   let launched = null;
+  let caught = false; // whether the catcher has this pitch
   let ballPos = releasePoint(throws);
   let prevBallPos = ballPos;
   let events = [];
@@ -58,6 +62,7 @@ export function createSession({
     arrivalTime = now() + windupTime + release.time;
     swingInfo = null;
     launched = null;
+    caught = false;
     physics.hold(release.pos);
     ballPos = prevBallPos = { ...release.pos };
     enter('windup');
@@ -126,6 +131,10 @@ export function createSession({
       emit('contact', { hit: swingInfo.hit });
       return;
     }
+    if (!caught && ballPos.z >= CONFIG.catcherZ) {
+      caught = true;
+      emit('caught', { by: 'catcher', speedMph: pitch.speedMph });
+    }
     const swingDone = swingInfo ? swingInfo.contactAt + timing.swing : 0;
     if (now() >= Math.max(arrivalTime + timing.afterPlate, swingDone)) {
       finish({ kind: !swingInfo ? 'take' : swingInfo.checked ? 'check' : 'miss' });
@@ -159,6 +168,7 @@ export function createSession({
       enter('over');
       emit('roundOver', { round });
     } else {
+      if (!swingInfo?.hit) emit('caught', { by: 'pitcher', speedMph: THROW_BACK_MPH });
       startWindup();
     }
   }

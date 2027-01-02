@@ -303,6 +303,50 @@ test('nothing is thrown back after a hit or the last out', () => {
   assert.equal(throwStart(ballAfterResult(last)), -1);
 });
 
+// Who catches the ball and when, from now until the next windup or the end of the round.
+function catches(session) {
+  const seen = [];
+  const note = (events) => seen.push(...events.filter((event) => event.type === 'caught').map(({ by, speedMph }) => ({ by, speedMph, at: session.time })));
+  while (session.phase !== 'result') note(session.tick());
+  while (session.phase === 'result') note(session.tick());
+  return seen;
+}
+
+test('a pitch that is not hit is caught by the catcher, then by the pitcher', () => {
+  for (const swing of [null, 0.12]) {
+    const session = newSession();
+    runUntil(session, inPhase('pitch'));
+    const { arrivalTime, pitch } = session;
+    if (swing !== null) {
+      runUntil(session, (s) => s.time >= arrivalTime - LEAD + swing);
+      session.swing(arrivalTime - LEAD + swing);
+    }
+    const [first, second, ...more] = catches(session);
+    assert.deepEqual([first.by, second.by, more.length], ['catcher', 'pitcher', 0]);
+    assert.ok(first.at > arrivalTime && first.at < arrivalTime + 0.08, 'just after the plate');
+    assert.equal(first.speedMph, pitch.speedMph);
+    assert.ok(Math.abs(second.at - session.time) < 2 * CONFIG.step, 'as the next windup starts');
+  }
+});
+
+test('nobody catches a hit, and the last out is not thrown back', () => {
+  const hit = newSession();
+  runUntil(hit, inPhase('pitch'));
+  const start = hit.arrivalTime - LEAD;
+  runUntil(hit, (s) => s.time >= start);
+  hit.swing(start);
+  assert.deepEqual(catches(hit), []);
+
+  const last = newSession();
+  for (let i = 0; i < OUTS_PER_ROUND - 1; i++) playPitch(last, 0.12);
+  runUntil(last, inPhase('pitch'));
+  const late = last.arrivalTime - LEAD + 0.12;
+  runUntil(last, (s) => s.time >= late);
+  last.swing(late);
+  assert.deepEqual(catches(last).map(({ by }) => by), ['catcher']);
+  assert.equal(last.phase, 'over');
+});
+
 // ---- Check swings ----
 
 // Swings dt seconds late, holds up after `held` seconds, and plays on to the result.

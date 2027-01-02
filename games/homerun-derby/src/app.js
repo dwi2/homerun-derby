@@ -135,6 +135,7 @@ export function startGame({ hud, storage, units, text }) {
       hud.clearPitch();
       effects.trail(null);
     }
+    if (event.type === 'caught') audio.caught(event.by, event.speedMph);
     if (event.type === 'contact') {
       hud.showHit(event.hit);
       if (isCrushed(event.hit)) {
