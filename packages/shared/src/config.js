@@ -24,11 +24,11 @@ export const CONFIG = {
   timing: {
     maxFrame: 0.1,
     windup: 1.6,
-    cameraReturn: 1.2, // added before the windup after a hit, while the camera comes back
+    cameraReturn: 0.6, // added before the windup after a hit, while the camera comes back
     swing: 0.15, // click to contact
     afterPlate: 0.4,
     maxFlight: 12,
-    result: { homer: 4, inPlay: 2.5, foul: 2.5, miss: 1.6, take: 1, check: 1 },
+    result: { homer: 4, inPlay: 1.5, foul: 1.5, miss: 1.6, take: 1, check: 1 },
     roofOpening: 7.5, // a domed park's roof, after a new best
     missReview: 2.6, // Aim mode: longer, to compare the bat with the ball
   },

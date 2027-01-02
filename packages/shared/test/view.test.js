@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createAim } from '../src/scene/aim.js';
 import { withinReach } from '../src/rules/bat.js';
-import { homeFov, metresPerPixel } from '../src/scene/camera.js';
+import { createCameraRig, homeFov, metresPerPixel } from '../src/scene/camera.js';
 import { CONFIG, DEG } from '../src/config.js';
 import { createDragBat } from '../src/ui/dragbat.js';
 import { createQuality } from '../src/scene/quality.js';
@@ -25,6 +25,21 @@ test('upright phones see the batter on either side of the plate', () => {
 
 test('phones on their side are zoomed in a little', () => {
   assert.ok(homeFov(844, 340) < fov);
+});
+
+test('after a long hit, the camera is back before the pitcher moves', () => {
+  const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 600);
+  const rig = createCameraRig(camera);
+  rig.resize(1280, 720);
+  const ball = new THREE.Vector3(40, 2, -120);
+  const frame = 1 / 60;
+  const homer = { phase: 'result', swingInfo: { hit: true }, result: { kind: 'homer' } };
+  for (let t = 0; t < 6; t += frame) rig.update(homer, ball, frame, 'right');
+  const home = new THREE.Vector3(pos.x, pos.y, pos.z);
+  assert.ok(camera.position.distanceTo(home) > 50, 'it followed the ball');
+  for (let t = 0; t < CONFIG.timing.cameraReturn; t += frame) rig.update({ phase: 'windup' }, ball, frame, 'right');
+  assert.ok(camera.position.distanceTo(home) < 0.3, `${camera.position.distanceTo(home)} m away`);
+  assert.ok(Math.abs(camera.fov - fov) < 0.3, `${camera.fov} degrees`);
 });
 
 test('a drag moves the bat as far as the finger, whatever its starting point', () => {
