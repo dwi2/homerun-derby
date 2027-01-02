@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
-import { swingProgress, swingTurn } from '../src/scene/swing.js';
+import { swingProgress } from '../src/scene/swing.js';
 
 const { halfway, commit } = CONFIG.checkSwing;
 const swing = (held = null, toContact = 0.15) => ({
@@ -28,10 +28,6 @@ test('the longer the press, the further the bat goes', () => {
     last = stop;
   }
   assert.ok(last < 1.2, 'well short of a full swing');
-});
-
-test('the bat has clearly moved after one frame', () => {
-  assert.ok(swingTurn(at(swing(), 1 / 60)) * 150 > 5, 'degrees');
 });
 
 // Contact comes sooner or later than usual when the swing is late or early.

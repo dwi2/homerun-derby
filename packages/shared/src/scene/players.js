@@ -1,15 +1,12 @@
 import * as THREE from 'three';
 import { BAT_PROFILE } from '../rules/bat.js';
-import { CONFIG, DEG } from '../config.js';
+import { HANDS, batDirection, battingPose } from './batting.js';
 import { deliveryPose } from './delivery.js';
 import { ARM, LEG, facing, hipJoint, leftOf, shoulderJoint } from './joints.js';
-import { swingProgress, swingTurn } from './swing.js';
 import { paint } from './textures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
-const smooth = (t) => t * t * (3 - 2 * t);
-const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 // ---- A jointed figure, posed by where its hips, chest, hands and feet are ----
 
@@ -220,64 +217,6 @@ function numberPicture({ text, color, outline = '#ffffff' }) {
   return texture;
 }
 
-// Blends keyframes ([time, pose], sorted by time) at time t.
-function blendKeys(keys, t) {
-  let i = 0;
-  while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
-  const [t0, a] = keys[i];
-  const [t1, b] = keys[i + 1];
-  return mix(a, b, smooth(clamp01((t - t0) / (t1 - t0))));
-}
-
-function mix(a, b, f) {
-  const out = {};
-  for (const name of Object.keys(a)) {
-    out[name] = a[name].isVector3 ? a[name].clone().lerp(b[name], f) : a[name] + (b[name] - a[name]) * f;
-  }
-  return out;
-}
-
-// ---- Batter ----
-// Posed as a right-hander. A left-hander is the same batter mirrored across the plate.
-
-const HANDS = 0.1; // from the knob
-const SWEET_SPOT = CONFIG.bat.length - CONFIG.bat.sweetSpotFromEnd - HANDS; // from the hands
-
-// yaw: 0 points the bat across the plate, 90 degrees points it at the pitcher.
-const batDirection = (yaw, lift) => v(Math.cos(yaw) * Math.cos(lift), Math.sin(lift), -Math.sin(yaw) * Math.cos(lift));
-
-const LOAD = {
-  hips: v(-1.0, 0.92, 0.12), chest: v(-0.98, 1.36, 0.14), turn: -12 * DEG, hipTurn: 0,
-  hands: v(-0.86, 1.46, 0.42), yaw: -150 * DEG, lift: 58 * DEG, footL: v(-0.95, 0, -0.28), footR: v(-0.95, 0, 0.45),
-};
-const FINISH = {
-  hips: v(-0.97, 0.92, 0.0), chest: v(-1.0, 1.38, 0.06), turn: 100 * DEG, hipTurn: 85 * DEG,
-  hands: v(-1.2, 1.55, -0.2), yaw: 215 * DEG, lift: 25 * DEG, footL: v(-0.95, 0, -0.42), footR: v(-0.95, 0.07, 0.4),
-};
-
-function contactPose(swing, side) {
-  // An early swing meets the ball with the bat turned further round.
-  const yaw = -swing.sprayDeg * side * 0.5 * DEG;
-  const lift = -swing.lean;
-  const sweetSpot = v(swing.batAt.x * side, swing.batAt.y, 0);
-  const hands = sweetSpot.addScaledVector(batDirection(yaw, lift), -SWEET_SPOT);
-  // Bend over the plate for pitches that are low or far away.
-  const chestX = Math.min(-0.72, Math.max(-0.98, hands.x - 0.4));
-  return {
-    hips: v(-0.97, 0.9, 0.04), chest: v(chestX, 1.34 - swing.lean * 0.18, 0.08), turn: 55 * DEG, hipTurn: 65 * DEG,
-    hands,
-    yaw, lift, footL: v(-0.95, 0, -0.42), footR: v(-0.95, 0.05, 0.42),
-  };
-}
-
-// The batter during a swing, before the bat goes back. from: the stance it started in.
-function swingPose(swing, from, contact, time) {
-  const turned = swingTurn(swingProgress(swing, time));
-  return turned <= 1 ? mix(from, contact, turned) : mix(contact, FINISH, turned - 1);
-}
-
-const BAT_BACK = 0.3; // seconds to take the bat back to the shoulder, at the end of CONFIG.recovery
-
 function createBat(parent) {
   const geometry = new THREE.LatheGeometry(BAT_PROFILE.map(([radius, y]) => new THREE.Vector2(radius, y - HANDS)), 20);
   const bat = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: '#d9a865', roughness: 0.45 }));
@@ -310,29 +249,13 @@ export function createPlayers(scene, firstPark, firstVisitors) {
     visitor.pose({ ...pose, lookAt: plate });
   }
 
+  // Also posed as a right-hander, and mirrored across the plate.
   function updateBatter(session, time, bats) {
     const side = bats === 'left' ? -1 : 1;
     batter.scale.x = side;
     mirrorNumber(side < 0);
     const swing = session?.batSwing;
-    // Waggle the bat while waiting.
-    const stanceAt = (t) => ({
-      ...LOAD,
-      yaw: LOAD.yaw + Math.sin(t * 2.6) * 0.07,
-      lift: LOAD.lift + Math.sin(t * 5.2) * 0.04,
-      chest: LOAD.chest.clone().add(v(0, Math.sin(t * 2.1) * 0.006, 0)),
-    });
-    const stance = stanceAt(time);
-    let pose = stance;
-    if (swing) {
-      const { heldUp, full } = CONFIG.recovery;
-      const held = swing.stoppedAt !== null;
-      const ready = held ? swing.stoppedAt + heldUp : swing.contactAt + full;
-      if (time < ready) pose = swingPose(swing, stanceAt(swing.start), contactPose(swing, side), time);
-      // Yaw 215 and -150 degrees are nearly the same way round, so a full swing goes on round.
-      const back = held ? stance : { ...stance, yaw: stance.yaw + 2 * Math.PI };
-      if (time < ready && time > ready - BAT_BACK) pose = blendKeys([[ready - BAT_BACK, pose], [ready, back]], time);
-    }
+    const pose = battingPose(session, time, side);
     const direction = batDirection(pose.yaw, pose.lift);
     bat.position.copy(pose.hands);
     bat.quaternion.setFromUnitVectors(UP, direction);
