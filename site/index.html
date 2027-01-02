@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Baseball Games</title>
+  <meta name="description" content="3D baseball games in your browser, on a computer or phone. Free, with nothing to install.">
+  <meta name="theme-color" content="#0a1220">
+  <link rel="canonical" href="https://dwi2.github.io/homerun-derby/">
+  <!-- How a shared link looks. These sites don't run scripts, so it's in English, with full addresses. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Baseball Games">
+  <meta property="og:title" content="Baseball Games">
+  <meta property="og:description" content="3D baseball games in your browser, on a computer or phone. Free, with nothing to install.">
+  <meta property="og:url" content="https://dwi2.github.io/homerun-derby/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://dwi2.github.io/homerun-derby/homerun-derby/social.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A batter in yellow waiting for a pitch in a stadium at night">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="96x96" href="/icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- In English until the script arrives. The text for other languages is in text.js. -->
+  <h1 data-text="title">Baseball Games</h1>
+  <ul>
+    <li>
+      <a href="./homerun-derby/">
+        <!-- Each picture is in its game's folder, which Vite can't see from here. -->
+        <img vite-ignore src="./homerun-derby/social.jpg" width="1200" height="630" alt="">
+        <h2 data-text="homerunDerby">Home Run Derby</h2>
+        <p data-text="homerunDerbyText">Hit as many out as you can.</p>
+      </a>
+    </li>
+  </ul>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

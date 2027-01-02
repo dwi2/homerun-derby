@@ -1,0 +1,24 @@
+{
+  "name": "@baseball/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./*": "./src/*",
+    "./test/*": "./test/*"
+  },
+  "imports": {
+    "#rapier": {
+      "node": "@dimforge/rapier3d-compat",
+      "default": "@dimforge/rapier3d"
+    }
+  },
+  "dependencies": {
+    "@dimforge/rapier3d": "0.21.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0"
+  }
+}
