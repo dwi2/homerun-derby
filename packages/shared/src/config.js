@@ -57,11 +57,11 @@ export const CONFIG = {
     normal: { window: 0.105, pitchSpeed: 0.92, scatter: 0.85, breaking: { timing: 0, aim: 0.2 } },
     hard: {
       window: 0.09, scatter: 1, breaking: { timing: 0.45, aim: 0.3 },
-      speedMph: { fastball: [83, 87], curve: [70, 74], slider: [76, 80], changeup: [73, 77] },
+      speedMph: { fastball: [83, 87], twoSeam: [79, 83], curve: [70, 74], slider: [76, 80], changeup: [73, 77] },
     },
     professional: {
-      window: 0.08, scatter: 1, breaking: { timing: 2 / 3, aim: 0.45 },
-      speedMph: { fastball: [93, 97], curve: [78, 82], slider: [85, 88], changeup: [83, 87] },
+      window: 0.08, scatter: 1, breaking: { timing: 0.55, aim: 0.4 },
+      speedMph: { fastball: [93, 97], twoSeam: [87, 91], curve: [78, 82], slider: [85, 88], changeup: [83, 87] },
     },
   },
 
@@ -114,12 +114,15 @@ export const CONFIG = {
     timing: { speedMph: [60, 70], outside: 0 },
     aim: { speedMph: [68, 82], outside: 0.1 },
   },
-  // A changeup's speed next to a fastball's, on levels without their own speedMph.
-  changeupSpeed: 0.88,
+  // Share of fastballs that are two-seamers, except where every pitch is a plain fastball.
+  twoSeamShare: 1 / 3,
+  // Speeds next to a fastball's, on levels without their own speedMph. Others are as fast.
+  speedShare: { twoSeam: 0.94, changeup: 0.88 },
   // Spin in rpm around each axis, for a ball travelling toward the plate
   // from a right-hander. y and z flip for a left-hander.
   pitchSpin: {
     fastball: { x: -1500, y: 0, z: 0 },
+    twoSeam: { x: -950, y: -1250, z: 0 },
     curve: { x: 2200, y: 0, z: 0 },
     slider: { x: 0, y: 2000, z: 0 },
     changeup: { x: -700, y: -1000, z: 0 },

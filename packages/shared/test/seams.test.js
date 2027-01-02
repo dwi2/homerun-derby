@@ -36,6 +36,12 @@ test('a changeup climbs like a fastball, but slower and tilted', () => {
   assert.ok(Math.abs(changeup.y) > Math.abs(changeup.x) / 2);
 });
 
+test('a two-seam fastball climbs at a slant, faster than a changeup', () => {
+  const [twoSeam, changeup] = ['twoSeam', 'changeup'].map((type) => seenSpin(pitchOf(type)));
+  assert.ok(twoSeam.x < 0 && Math.abs(twoSeam.y) > Math.abs(twoSeam.x) / 2);
+  assert.ok(Math.hypot(twoSeam.x, twoSeam.y) > 1.2 * Math.hypot(changeup.x, changeup.y));
+});
+
 test('a slider whirls about a point that faces the batter, the other way from a left-hander', () => {
   const [right, left] = ['right', 'left'].map((throws) => seenSpin(pitchOf('slider', throws)));
   assert.ok(right.z / Math.hypot(right.x, right.y, right.z) > 0.85);
