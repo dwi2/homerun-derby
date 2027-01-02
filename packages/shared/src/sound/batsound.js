@@ -33,7 +33,7 @@ const mix = (weak, solid, f) => weak + (solid - weak) * f;
 const fromDb = (db) => 10 ** (db / 20);
 
 // Noise around one pitch, about an octave wide.
-function noiseBand(sampleRate, freq, rng) {
+export function noiseBand(sampleRate, freq, rng) {
   const w = (2 * Math.PI * freq) / sampleRate;
   const alpha = Math.sin(w) / 2; // a band-pass filter with a Q of 1
   const [a0, a1, a2] = [1 + alpha, -2 * Math.cos(w), 1 - alpha];
