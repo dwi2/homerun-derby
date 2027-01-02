@@ -4,6 +4,10 @@ import { CONFIG, DEG } from '../config.js';
 
 const { pos, look: lookAt, fov: plateFov } = CONFIG.battingView;
 const CHASE_FOV = 48;
+// How quickly the camera closes in on where it should be. Higher is faster.
+// Coming home fits in CONFIG.timing.cameraReturn.
+const CHASE = { pos: 2.6, look: 9, fov: 3 };
+const HOME = { pos: 10, look: 10, fov: 6 };
 const PLATE = { pos: new Vector3(pos.x, pos.y, pos.z), look: new Vector3(lookAt.x, lookAt.y, lookAt.z) };
 
 // The field of view while batting, in degrees, for a window size in pixels.
@@ -87,7 +91,7 @@ export function createCameraRig(camera) {
         session?.phase === 'flight' ||
         ((session?.phase === 'result' || session?.phase === 'over') && session.swingInfo?.hit);
       let fov = fovAtHome;
-      let speed = 5;
+      const speed = chasing ? CHASE : HOME;
       if (chasing) {
         // Ride out behind the ball, staying high enough to see it land.
         wantPos.set(ballPos.x * 0.55, 3 + ballPos.y * 0.55, 4 + ballPos.z * 0.55);
@@ -100,13 +104,12 @@ export function createCameraRig(camera) {
         wantLook.set(ballPos.x, ballPos.y, ballPos.z);
         if (session.phase === 'result' && session.result.kind === 'homer') wantLook.y += 12; // see the fireworks
         fov = Math.max(CHASE_FOV, fovAtHome);
-        speed = 2.6;
       } else {
         wantPos.copy(PLATE.pos);
         if (bats === 'left') wantPos.x *= -1; // keep the batter from blocking the view
         wantLook.copy(PLATE.look);
       }
-      rest.lerp(wantPos, 1 - Math.exp(-speed * dt));
+      rest.lerp(wantPos, 1 - Math.exp(-speed.pos * dt));
       camera.position.copy(rest);
       if (kickLeft > 0) {
         const push = KICK.size * kickLeft ** 2;
@@ -115,8 +118,8 @@ export function createCameraRig(camera) {
         camera.position.y += push * Math.cos(phase);
         kickLeft -= dt / KICK.seconds;
       }
-      look.lerp(wantLook, 1 - Math.exp(-(chasing ? 9 : 5) * dt));
-      camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt));
+      look.lerp(wantLook, 1 - Math.exp(-speed.look * dt));
+      camera.fov += (fov - camera.fov) * (1 - Math.exp(-speed.fov * dt));
       camera.lookAt(look);
       camera.updateProjectionMatrix();
     },
