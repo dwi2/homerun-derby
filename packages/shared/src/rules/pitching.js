@@ -13,18 +13,23 @@ export function releasePoint(throws) {
 
 const BREAKING = ['curve', 'slider', 'changeup']; // equally likely
 
+// roll: from 0 up to 1. breaking: the share of pitches that break.
+function pitchType(roll, breaking) {
+  if (roll < breaking) return BREAKING[Math.floor((roll / breaking) * BREAKING.length)];
+  const fastball = (roll - breaking) / (1 - breaking);
+  return breaking > 0 && fastball < CONFIG.twoSeamShare ? 'twoSeam' : 'fastball';
+}
+
 // The slowest and fastest a type of pitch is thrown, in mph.
 export function speedRange(mode, type, level) {
-  const share = type === 'changeup' ? CONFIG.changeupSpeed : 1;
+  const share = CONFIG.speedShare[type] ?? 1;
   return level.speedMph?.[type] ?? CONFIG.pitches[mode].speedMph.map((mph) => mph * level.pitchSpeed * share);
 }
 
 export function choosePitch(mode, rng, level = CONFIG.difficulty.hard, throws = 'right') {
   const { outside } = CONFIG.pitches[mode];
   const { halfWidth, bottom, top } = CONFIG.zone;
-  // One roll decides both whether the ball breaks and which way.
-  const roll = rng() / level.breaking[mode];
-  const type = roll < 1 ? BREAKING[Math.floor(roll * BREAKING.length)] : 'fastball';
+  const type = pitchType(rng(), level.breaking[mode]);
   const rpm = CONFIG.pitchSpin[type];
   const side = mirror(throws);
   return {

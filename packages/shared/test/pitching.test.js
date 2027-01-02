@@ -58,16 +58,30 @@ test('sliders break away from the throwing arm', () => {
   }
 });
 
+// Where a pitch ends up, next to where it was heading at release.
+function bend(type, throws, mph) {
+  let pitch;
+  const rng = seeded(19);
+  do pitch = choosePitch('aim', rng, CONFIG.difficulty.professional, throws); while (pitch.type !== type);
+  const target = { x: 0, y: 0.775, z: 0 };
+  const { pos, vel } = solveRelease({ ...pitch, target, speedMph: mph ?? pitch.speedMph });
+  return { x: target.x - (pos.x - (vel.x / vel.z) * pos.z), y: target.y - (pos.y - (vel.y / vel.z) * pos.z) };
+}
+
+test('a two-seam fastball runs toward the throwing arm and sinks more than a fastball', () => {
+  for (const [throws, arm] of [['right', -1], ['left', 1]]) {
+    assert.ok((bend('twoSeam', throws).x - bend('fastball', throws).x) * arm > 0.1, throws);
+    assert.ok(bend('twoSeam', throws, 90).y < bend('fastball', throws, 90).y - 0.03, 'not only from being slower');
+  }
+  for (const level of Object.values(CONFIG.difficulty)) {
+    for (const mode of ['timing', 'aim']) {
+      const [changeup, twoSeam, fastball] = ['changeup', 'twoSeam', 'fastball'].map((type) => speedRange(mode, type, level));
+      for (const end of [0, 1]) assert.ok(changeup[end] < twoSeam[end] && twoSeam[end] < fastball[end], mode);
+    }
+  }
+});
+
 test('a changeup is slower than a fastball, sinks more and drifts toward the throwing arm', () => {
-  // Where a pitch ends up, next to where it was heading at release.
-  const bend = (type, throws, mph) => {
-    let pitch;
-    const rng = seeded(19);
-    do pitch = choosePitch('aim', rng, CONFIG.difficulty.professional, throws); while (pitch.type !== type);
-    const target = { x: 0, y: 0.775, z: 0 };
-    const { pos, vel } = solveRelease({ ...pitch, target, speedMph: mph ?? pitch.speedMph });
-    return { x: target.x - (pos.x - (vel.x / vel.z) * pos.z), y: target.y - (pos.y - (vel.y / vel.z) * pos.z) };
-  };
   for (const [throws, arm] of [['right', -1], ['left', 1]]) {
     assert.ok(bend('changeup', throws).x * arm > 0.05, throws);
     assert.ok(bend('changeup', throws).y < bend('fastball', throws).y - 0.1);
@@ -101,17 +115,20 @@ test('easier levels throw slower pitches', () => {
   assert.ok(speed(easy) < speed(normal) && speed(normal) < speed(hard));
 });
 
-for (const [name, mph] of [['hard', 85], ['professional', 95]]) test(`${name} fastballs are around ${mph} mph in both modes, and breaking balls are slower`, () => {
+for (const [name, mph, twoSeamMph] of [['hard', 85, 81], ['professional', 95, 89]]) test(`${name} fastballs are around ${mph} mph in both modes, and the others are slower`, () => {
   const level = CONFIG.difficulty[name];
   for (const mode of ['timing', 'aim']) {
     const rng = seeded(21);
-    const speeds = { fastball: [], curve: [], slider: [], changeup: [] };
-    for (let i = 0; i < 600; i++) {
+    const speeds = { fastball: [], twoSeam: [], curve: [], slider: [], changeup: [] };
+    for (let i = 0; i < 1200; i++) {
       const pitch = choosePitch(mode, rng, level);
       speeds[pitch.type].push(pitch.speedMph);
     }
-    const { fastball, curve, slider, changeup } = speeds;
-    const average = fastball.reduce((a, b) => a + b) / fastball.length;
+    const { fastball, twoSeam, curve, slider, changeup } = speeds;
+    const mean = (list) => list.reduce((a, b) => a + b) / list.length;
+    const average = mean(fastball);
+    assert.ok(Math.abs(mean(twoSeam) - twoSeamMph) < 0.5, `${mode} ${mean(twoSeam)}`);
+    assert.ok(Math.max(...twoSeam) <= Math.min(...fastball));
     assert.ok(Math.abs(average - mph) < 0.5, `${mode} ${average}`);
     assert.ok(Math.min(...fastball) >= mph - 3 && Math.max(...fastball) <= mph + 3);
     assert.ok(Math.max(...curve) < Math.min(...slider));
@@ -119,17 +136,21 @@ for (const [name, mph] of [['hard', 85], ['professional', 95]]) test(`${name} fa
   }
 });
 
-test('harder levels throw more breaking balls, and Aim mode fewer than Timing', () => {
-  const shares = { timing: { easy: 0, normal: 0, hard: 0.45, professional: 2 / 3 }, aim: { easy: 0.1, normal: 0.2, hard: 0.3, professional: 0.45 } };
+test('harder levels throw more breaking balls, Aim mode fewer than Timing, and a third of fastballs are two-seamers', () => {
+  const shares = { timing: { easy: 0, normal: 0, hard: 0.45, professional: 0.55 }, aim: { easy: 0.1, normal: 0.2, hard: 0.3, professional: 0.4 } };
   for (const [mode, levels] of Object.entries(shares)) {
     for (const [name, share] of Object.entries(levels)) {
       const rng = seeded(13);
-      const thrown = { fastball: 0, curve: 0, slider: 0, changeup: 0 };
+      const thrown = { fastball: 0, twoSeam: 0, curve: 0, slider: 0, changeup: 0 };
       for (let i = 0; i < 3000; i++) thrown[choosePitch(mode, rng, CONFIG.difficulty[name]).type]++;
       for (const type of ['curve', 'slider', 'changeup']) {
         assert.ok(Math.abs(thrown[type] / 3000 - share / 3) < 0.03, `${mode} ${name} ${type}`);
         if (!share) assert.equal(thrown[type], 0);
       }
+      const twoSeam = share ? (1 - share) / 3 : 0;
+      assert.ok(Math.abs(thrown.twoSeam / 3000 - twoSeam) < 0.03, `${mode} ${name} two-seam`);
+      assert.ok(thrown.twoSeam < thrown.fastball * 0.7, 'less often than the plain fastball');
+      if (!share) assert.equal(thrown.twoSeam, 0);
     }
   }
 });

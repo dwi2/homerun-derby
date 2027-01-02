@@ -18,6 +18,7 @@ export function seamPoint(t) {
 // just beside a seam, which whirls about it like a propeller.
 export const GRIPS = {
   fastball: { x: 0, y: 0, z: 1 },
+  twoSeam: { x: 1, y: 0, z: 0 },
   curve: { x: 0, y: 0, z: 1 },
   slider: { x: 1, y: 0.25, z: 0 },
   changeup: { x: 1, y: 0, z: 0 }, // two seams, so it looks slower than a fastball
