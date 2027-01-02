@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CONFIG } from '../src/config.js';
 import { PARKS } from '../src/parks/parks.js';
-import { TEXT, languageFor } from '../src/ui/text.js';
+import { languageFor } from '../src/ui/language.js';
+import { TEXT } from '../src/ui/text.js';
 
 test('Japanese for ja, Traditional Chinese for zh-TW and English for the rest', () => {
   for (const locale of ['ja', 'ja-JP']) assert.equal(languageFor(locale), 'ja', locale);

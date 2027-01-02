@@ -7,6 +7,7 @@ Nothing here knows about drawing, sound or the page, so it all runs in Node, whe
 | File | Job |
 |---|---|
 | `session.js` | Runs a round in fixed steps: windup, pitch, flight, result. Start here. |
+| `derby.js` | A session that keeps the derby's score |
 | `game.js` | The score: homers, outs and practice stats |
 | `unlock.js` | Which rounds earn a hidden stadium |
 | `visitors.js` | Picks the visiting club |

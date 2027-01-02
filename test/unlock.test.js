@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DERBY, ES_CON, PARKS } from '../src/parks/parks.js';
 import { applyResult, createRound } from '../src/rules/game.js';
-import { earns, earnedByBests } from '../src/rules/unlock.js';
+import { earnedByBests, earns, mustBeEarned } from '../src/rules/unlock.js';
 
 const needed = {
   timing: { normal: 6, hard: 4, professional: 2 },
@@ -28,7 +28,7 @@ test('practice never earns it', () => {
 });
 
 test('only ES CON Field has to be earned', () => {
-  assert.deepEqual(PARKS.filter((park) => park.unlock), [ES_CON]);
+  assert.deepEqual(PARKS.filter(mustBeEarned), [ES_CON]);
   assert.equal(earns(DERBY, { mode: 'aim', difficulty: 'professional', homers: 9 }), false);
 });
 

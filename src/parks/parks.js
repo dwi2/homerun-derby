@@ -34,7 +34,6 @@ import { FT } from '../config.js';
 //   Beyond z = split it is `lift` higher, and slides back over the rest.
 // building: the upright walls under a gable. The front one is glass.
 // tower: a block of rooms beyond the outfield.
-// unlock: hidden until one round has this many homers, by mode and difficulty.
 // turf: artificial, with dirt only round the bases.
 // fireworks: where they go off, if not behind the outfield.
 // name is in English, names in the other languages, and localName as the park itself writes it.
@@ -445,10 +444,6 @@ export const ES_CON = {
   names: { ja: 'エスコンフィールド', 'zh-TW': 'ES CON Field 北海道' },
   localName: 'エスコンフィールドHOKKAIDO',
   language: 'ja',
-  unlock: {
-    timing: { normal: 6, hard: 4, professional: 2 },
-    aim: { normal: 3, hard: 2, professional: 1 },
-  },
   fence: { corners: [[-45, 97], [-22.5, 115], [0, 121], [22.5, 115], [45, 99]], height: 2.8, ...POLE },
   foulGround: { width: 15.5, backstop: 15, wallHeight: 1.3 },
   dugout: { along: 21, length: 20, depth: 2.8, height: 2.2 },

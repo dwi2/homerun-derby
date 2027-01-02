@@ -1,19 +1,6 @@
 // Everything the player reads, in each language. The stadiums' names are in ../parks/parks.js.
 // Numbers with units arrive as text, ready to show.
 
-// Japanese for ja, Traditional Chinese for zh-TW, and English for everything else.
-export function languageFor(locale) {
-  try {
-    const { language, script, region } = new Intl.Locale(locale).maximize();
-    if (language === 'ja') return 'ja';
-    // Phones may say zh-Hant-TW, or only zh-Hant.
-    if (language === 'zh' && script === 'Hant' && region === 'TW') return 'zh-TW';
-  } catch {
-    // Missing or malformed
-  }
-  return 'en';
-}
-
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const en = {
@@ -306,11 +293,3 @@ const zhTW = {
 };
 
 export const TEXT = { en, ja, 'zh-TW': zhTW };
-
-export function translatePage(root, language) {
-  const { page } = TEXT[language];
-  root.documentElement.lang = language;
-  root.title = page.title;
-  for (const node of root.querySelectorAll('[data-text]')) node.textContent = page[node.dataset.text];
-  for (const node of root.querySelectorAll('[data-label]')) node.setAttribute('aria-label', page[node.dataset.label]);
-}

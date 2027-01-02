@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { CONFIG } from '../src/config.js';
 import { XINZHUANG } from '../src/parks/parks.js';
 import { createPhysics } from '../src/rules/physics.js';
-import { createSession } from '../src/rules/session.js';
+import { createDerby } from '../src/rules/derby.js';
 import { seeded } from './helpers.js';
 
 const physics = await createPhysics();
 const LEAD = 0.15;
 
 const newSession = (seed = 1, mode = 'timing', difficulty = 'hard') =>
-  createSession({ physics, mode, difficulty, rng: seeded(seed) });
+  createDerby({ physics, mode, difficulty, rng: seeded(seed) });
 
 function runUntil(session, done, maxSeconds = 30) {
   const events = [];
@@ -117,7 +117,7 @@ test('ten late swings end the round, and then nothing moves', () => {
 });
 
 test('practice carries on past ten late swings', () => {
-  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', practice: true, rng: seeded(1) });
+  const session = createDerby({ physics, mode: 'timing', difficulty: 'hard', practice: true, rng: seeded(1) });
   const events = [];
   for (let i = 0; i < 12; i++) events.push(...playPitch(session, 0.12));
   events.push(...runUntil(session, inPhase('windup')));
@@ -136,14 +136,14 @@ test('the round plays at the chosen difficulty', () => {
 });
 
 test('the round uses the chosen batting side', () => {
-  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', bats: 'left', rng: seeded(1) });
+  const session = createDerby({ physics, mode: 'timing', difficulty: 'hard', bats: 'left', rng: seeded(1) });
   assert.equal(session.bats, 'left');
   assert.ok(find(playPitch(session, -0.04), 'contact').hit.sprayDeg > 10);
 });
 
 test('the round uses the chosen pitcher, right-handed by default', () => {
   assert.equal(newSession().throws, 'right');
-  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', throws: 'left', rng: seeded(1) });
+  const session = createDerby({ physics, mode: 'timing', difficulty: 'hard', throws: 'left', rng: seeded(1) });
   assert.equal(session.throws, 'left');
   assert.equal(session.ballPos.x, -CONFIG.release.x);
   runUntil(session, inPhase('windup'));
@@ -152,7 +152,7 @@ test('the round uses the chosen pitcher, right-handed by default', () => {
 });
 
 test('a round is played in the chosen park', () => {
-  const session = createSession({ physics, park: XINZHUANG, mode: 'timing', difficulty: 'hard', rng: seeded(1) });
+  const session = createDerby({ physics, park: XINZHUANG, mode: 'timing', difficulty: 'hard', rng: seeded(1) });
   assert.equal(session.park, XINZHUANG);
   assert.equal(session.round.park, 'xinzhuang');
   assert.equal(newSession().round.park, 'derby');
@@ -160,7 +160,7 @@ test('a round is played in the chosen park', () => {
 
 test('a well-timed miss says where the bat went', () => {
   const missAt = (dx, dy, bats = 'right') => {
-    const session = createSession({ physics, mode: 'aim', difficulty: 'hard', bats, rng: seeded(5) });
+    const session = createDerby({ physics, mode: 'aim', difficulty: 'hard', bats, rng: seeded(5) });
     runUntil(session, inPhase('pitch'));
     const { x, y } = session.pitch.target;
     // Offsets are after forgiveness, so tuning it doesn't change what counts as a miss.
@@ -287,7 +287,7 @@ test('a missed pitch is thrown back in both modes', () => {
 });
 
 test('a left-handed pitcher catches the throw on the other side', () => {
-  const session = createSession({ physics, mode: 'timing', difficulty: 'hard', throws: 'left', rng: seeded(1) });
+  const session = createDerby({ physics, mode: 'timing', difficulty: 'hard', throws: 'left', rng: seeded(1) });
   assertThrownBack(ballAfterResult(session), -1);
 });
 

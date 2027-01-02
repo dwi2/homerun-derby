@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAim } from './scene/aim.js';
+import { boardFor } from './ui/board.js';
 import { createAudio } from './sound/audio.js';
 import { createBall } from './scene/ball.js';
 import { createCameraRig, metresPerPixel } from './scene/camera.js';
@@ -13,9 +14,9 @@ import { createInput } from './ui/input.js';
 import { createPlayers } from './scene/players.js';
 import { createQuality } from './scene/quality.js';
 import { seenSpin } from './scene/seams.js';
-import { earnedByBests, earns } from './rules/unlock.js';
+import { earnedByBests, earns, mustBeEarned } from './rules/unlock.js';
 import { PARKS } from './parks/parks.js';
-import { createSession } from './rules/session.js';
+import { createDerby } from './rules/derby.js';
 import { pickVisitors } from './rules/visitors.js';
 import { createStadium } from './stadium/stadium.js';
 
@@ -38,11 +39,13 @@ export function startGame({ hud, storage, units, text }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
   const rig = createCameraRig(camera);
-  const stadium = createStadium(scene, units, text);
+  const stadium = createStadium(scene, units, text.board.font);
+  const showScore = (round) => stadium.showScore(boardFor(round, units, text.board));
+  showScore();
   // A club from one of the stadiums the player can choose, except the home one.
   const someVisitors = (last) => pickVisitors(
     hud.chosenPark(),
-    PARKS.filter((park) => !park.unlock || storage.isUnlocked(park.id)),
+    PARKS.filter((park) => !mustBeEarned(park) || storage.isUnlocked(park.id)),
     Math.random,
     last,
   );
@@ -119,7 +122,7 @@ export function startGame({ hud, storage, units, text }) {
     newPark = park;
     return true;
   }
-  const locked = () => PARKS.filter((park) => park.unlock && !storage.isUnlocked(park.id));
+  const locked = () => PARKS.filter((park) => mustBeEarned(park) && !storage.isUnlocked(park.id));
   function congratulate() {
     if (!newPark) return;
     hud.showUnlocked(newPark, pickPark);
@@ -156,7 +159,7 @@ export function startGame({ hud, storage, units, text }) {
     }
     if (event.type === 'result') {
       hud.update(session.round);
-      stadium.showScore(session.round);
+      showScore(session.round);
       if (event.result.kind !== 'homer') effects.fade();
       audio.react(crowdReaction(event.result));
       hud.showResult(event.result, session.swingInfo, session.round.practice, session.pitch);
@@ -254,9 +257,9 @@ export function startGame({ hud, storage, units, text }) {
     input.cancelDrag();
     rig.snapHome(); // it may still be out where the last round's final hit landed
     clock = createClock();
-    session = createSession({ physics, park: hud.chosenPark(), mode, difficulty, bats, throws, practice, rng: Math.random });
+    session = createDerby({ physics, park: hud.chosenPark(), mode, difficulty, bats, throws, practice, rng: Math.random });
     hud.startRound(session.round);
-    stadium.showScore(session.round);
+    showScore(session.round);
     effects.trail(null);
     audio.stopRocket();
     audio.unlock();
@@ -290,7 +293,7 @@ export function startGame({ hud, storage, units, text }) {
     session = null;
     stadium.closeRoof();
     clock = createClock(); // the old one is paused
-    stadium.showScore();
+    showScore();
     effects.trail(null);
     audio.stopRocket();
     audio.pause(false);
@@ -309,7 +312,7 @@ export function startGame({ hud, storage, units, text }) {
     const { round } = session;
     dropRound();
     rig.snapHome();
-    stadium.showScore(round);
+    showScore(round);
     hud.showPracticeSummary(round);
   });
   function pickPark() {

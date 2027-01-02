@@ -22,7 +22,7 @@ test('each club is as likely as the others', () => {
 });
 
 test("a hidden stadium's club stays away until it is unlocked", () => {
-  const open = PARKS.filter((park) => !park.unlock);
+  const open = PARKS.filter((park) => park !== ES_CON);
   for (const park of open) assert.ok(!possible(park, open).has(ES_CON.away));
 });
 

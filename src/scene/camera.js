@@ -98,7 +98,7 @@ export function createCameraRig(camera) {
           wantPos.z -= over * Math.SQRT1_2;
         }
         wantLook.set(ballPos.x, ballPos.y, ballPos.z);
-        if (session.phase === 'result' && session.round.last.kind === 'homer') wantLook.y += 12; // see the fireworks
+        if (session.phase === 'result' && session.result.kind === 'homer') wantLook.y += 12; // see the fireworks
         fov = Math.max(CHASE_FOV, fovAtHome);
         speed = 2.6;
       } else {

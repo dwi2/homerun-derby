@@ -3,7 +3,6 @@ import { simulateFlight } from './aero.js';
 import { batAxes, batLean } from './bat.js';
 import { aimOffsets, launchState, resolveContact, timingOffsets } from './contact.js';
 import { fenceEvent, isFair } from '../parks/field.js';
-import { applyResult, createRound } from './game.js';
 import { DERBY } from '../parks/parks.js';
 import { choosePitch, releasePoint, solveRelease } from './pitching.js';
 
@@ -18,7 +17,13 @@ function whereMissed({ dy, dx }) {
 
 // Runs one round: windup -> pitch -> flight -> result -> windup ... -> over.
 // Knows nothing about drawing. Call tick() once per physics step.
-export function createSession({ physics, park = DERBY, mode, difficulty, bats = 'right', throws = 'right', practice = false, rng }) {
+// It doesn't know the score either, so each game brings its own:
+// round: the score at the start. Play stops once its `over` is true.
+// applyResult(round, result): the score after a pitch. Without it, play never ends.
+export function createSession({
+  physics, park = DERBY, mode, difficulty, bats = 'right', throws = 'right', rng,
+  round = { over: false }, applyResult = (unchanged) => unchanged,
+}) {
   physics.setPark(park);
   const level = CONFIG.difficulty[difficulty];
   const { timing } = CONFIG;
@@ -26,7 +31,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
   let phase = null;
   let phaseStart = 0;
   let windupTime = timing.windup;
-  let round = createRound(mode, difficulty, park.id, practice);
+  let result = null; // of the latest pitch to finish
   let pitch = null;
   let release = null;
   let arrivalTime = 0;
@@ -103,7 +108,8 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     };
   }
 
-  function finish(result) {
+  function finish(latest) {
+    result = latest;
     round = applyResult(round, result);
     enter('result');
     if (result.kind === 'homer') emit('homer', { result });
@@ -142,7 +148,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
   }
 
   function tickResult() {
-    const pause = pitchReview()?.bat ? timing.missReview : timing.result[round.last.kind];
+    const pause = pitchReview()?.bat ? timing.missReview : timing.result[result.kind];
     const ticksLeft = Math.round((phaseStart + pause) / CONFIG.step) - ticks;
     const throwTicks = Math.round(CONFIG.returnThrow.seconds / CONFIG.step);
     if (swingInfo?.hit || round.over || ticksLeft > throwTicks) moveBall();
@@ -247,6 +253,7 @@ export function createSession({ physics, park = DERBY, mode, difficulty, bats = 
     get phaseTime() { return now() - phaseStart; },
     get time() { return now(); },
     get round() { return round; },
+    get result() { return result; },
     get pitch() { return pitch; },
     get releaseTime() { return arrivalTime - (release?.time ?? 0); },
     get arrivalTime() { return arrivalTime; },

@@ -4,7 +4,6 @@ import { bankSegments, foulDistance, standsAt, standsPoint, wallOutline, wallSeg
 import { createCrowd } from './crowd.js';
 import { createDugouts } from './dugout.js';
 import { fenceDistance, polePosition, sprayDeg } from '../parks/field.js';
-import { battingStats } from '../rules/game.js';
 import { addGrandstand } from './grandstand.js';
 import { addEsCon } from './escon.js';
 import { addPayPayDome } from './paypaydome.js';
@@ -12,19 +11,18 @@ import { createSurfaces } from './surfaces.js';
 import { addTaichung } from './taichung.js';
 import { addTainan } from './tainan.js';
 import { glowTexture, paint, speckle } from '../scene/textures.js';
-import { percent } from '../ui/units.js';
 
 const BASE_PATH = 27.43; // 90 ft
 const FIELD_SIZE = 260; // metres covered by the painted ground
 const matte = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
 
 // Draws whichever park is showing. The sky and lights are shared, so the ball
-// is as easy to see in all of them.
-export function createStadium(scene, units, text) {
+// is as easy to see in all of them. font: for the big screen, as CSS has it.
+export function createStadium(scene, units, font) {
   addSky(scene);
   const keyLight = addLights(scene);
   const paintGround = addGround(scene);
-  const score = createScore(units, text.board);
+  const score = createScore(font);
   const built = new Map();
   let showing = null;
 
@@ -77,6 +75,7 @@ export function createStadium(scene, units, text) {
     closeRoof() {
       showing.roof?.close();
     },
+    // {title, cells}: three [name, value] pairs for the big screen.
     showScore: score.show,
     dropShadows() {
       keyLight.castShadow = false;
@@ -463,7 +462,7 @@ function addTowers(scene, park) {
 }
 
 // The picture on the big screen, wherever the park has it.
-function createScore(units, text) {
+function createScore(font) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 384;
@@ -471,28 +470,24 @@ function createScore(units, text) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
 
-  function show(round) {
+  function show({ title, cells }) {
     ctx.fillStyle = '#07140f';
     ctx.fillRect(0, 0, 1024, 384);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffc93c';
-    ctx.font = `700 84px ${text.font}`;
-    ctx.fillText(text.title, 512, 96, 980);
-    const counts = round?.practice
-      ? [[text.swings, round.swings], [text.contact, percent(battingStats(round).contactRate)]]
-      : [[text.homers, round?.homers ?? 0], [text.outs, round?.outs ?? 0]];
-    const cells = [...counts, [text.longest(units.lengthName), units.length(round?.longestFt ?? 0)]];
+    ctx.font = `700 84px ${font}`;
+    ctx.fillText(title, 512, 96, 980);
     cells.forEach(([name, value], i) => {
       const x = 190 + i * 322;
       ctx.fillStyle = '#f4f1e6';
-      ctx.font = `700 150px ${text.font}`;
+      ctx.font = `700 150px ${font}`;
       ctx.fillText(value, x, 276);
-      ctx.font = `400 46px ${text.font}`;
+      ctx.font = `400 46px ${font}`;
       ctx.fillText(name, x, 344, 306);
     });
     texture.needsUpdate = true;
   }
-  show();
+  show({ title: '', cells: [] });
   return { texture, show };
 }
 
