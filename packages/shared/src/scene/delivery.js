@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { CONFIG, DEG } from '../config.js';
+import { blendThrough } from './keyframes.js';
 
 // How a pitcher throws. It only affects how things look: where the ball goes is
 // in ../rules/pitching.js. Posed as a right-hander, for pose() in players.js.
@@ -78,47 +79,7 @@ const KEYS = [
   [1.8, SET],
 ];
 
-// The slope at each key of a smooth curve through all of them. It carries speed
-// through a key, never overshoots one, and stays still between two the same
-// (Fritsch and Butland's monotone cubic).
-function slopes(values) {
-  const steps = values.slice(1).map((value, i) => (value - values[i]) / (KEYS[i + 1][0] - KEYS[i][0]));
-  return values.map((_, i) => {
-    const before = steps[i - 1];
-    const after = steps[i];
-    if (before === undefined || after === undefined || before * after <= 0) return 0;
-    const h0 = KEYS[i][0] - KEYS[i - 1][0];
-    const h1 = KEYS[i + 1][0] - KEYS[i][0];
-    return (3 * (h0 + h1)) / ((2 * h1 + h0) / before + (h1 + 2 * h0) / after);
-  });
-}
-
-function curve(read) {
-  const values = KEYS.map(([, pose]) => read(pose));
-  const slope = slopes(values);
-  return (i, f, seconds) => {
-    if (f === 0) return values[i];
-    if (f === 1) return values[i + 1];
-    const g = 1 - f;
-    return values[i] * g * g * (1 + 2 * f) + values[i + 1] * f * f * (3 - 2 * f)
-      + seconds * f * g * (slope[i] * g - slope[i + 1] * f);
-  };
-}
-
-const CURVES = Object.entries(SET).map(([name, value]) => [
-  name,
-  value.isVector3 ? ['x', 'y', 'z'].map((axis) => curve((pose) => pose[name][axis])) : curve((pose) => pose[name]),
-]);
+const blend = blendThrough(KEYS);
 
 // The pitcher's pose, this many seconds after letting go of the ball (before is negative).
-export function deliveryPose(sinceRelease) {
-  const t = Math.min(KEYS.at(-1)[0], Math.max(KEYS[0][0], sinceRelease));
-  let i = 0;
-  while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
-  const seconds = KEYS[i + 1][0] - KEYS[i][0];
-  const f = (t - KEYS[i][0]) / seconds;
-  return Object.fromEntries(CURVES.map(([name, at]) => [
-    name,
-    Array.isArray(at) ? v(...at.map((axis) => axis(i, f, seconds))) : at(i, f, seconds),
-  ]));
-}
+export const deliveryPose = (sinceRelease) => blend(sinceRelease);

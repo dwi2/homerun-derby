@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 
-const FOLLOW_THROUGH = 0.32; // seconds from contact to the finish
+export const FOLLOW_THROUGH = 0.32; // seconds from contact to the finish
 // Where a held-up swing stops, as in swingProgress, from the shortest press to the
 // longest. A check swing stays short of the plate, and one that went too far doesn't.
 const STOPS = { checked: [0.72, 0.93], tooFar: [1.01, 1.14] };
@@ -33,10 +33,4 @@ export function swingProgress(swing, time) {
   const slowing = Math.min(SLOWEST_STOP, 2 * left);
   const f = slowing > 0 ? clamp01((time - stoppedAt) / slowing) : 1;
   return after(held + left * (1 - (1 - f) ** 2));
-}
-
-// How far the body and bat have turned at that point: from 0 to 1 on the way to
-// contact, then from 1 to 2. They're moving at once, and don't slow at contact.
-export function swingTurn(progress) {
-  return progress <= 1 ? progress ** 1.4 : 2 - (2 - progress) ** 2.2;
 }
